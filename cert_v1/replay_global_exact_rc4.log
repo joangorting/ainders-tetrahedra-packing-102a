@@ -1,0 +1,7 @@
+charge_boxes = 25421
+mult_boxes   = [10, 17, 35, 40, 29, 13]
+C_star       <= 2766.967269102  (worst profile = (2, 2, 5, 5, 5, 5, 5, 5, 5, 5))
+I_global     >= 0.003116719771
+beta         >= 3.0026855578e-05
+empty_frac   >= 3.0025953993e-05
+PASS: Certified density <= 99997/100000 = 1 - 3e-5 (actual empty >= 3.0025953993e-05, 3.002595x BG2026)!

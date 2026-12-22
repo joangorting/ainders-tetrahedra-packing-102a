@@ -1,0 +1,12 @@
+=== Standalone C++17 Hardware FE_UPWARD Verifier (Track T4, Tao 102a) ===
+Global FE_UPWARD: charge_boxes=25421, C_star<=2766.967269100, I>=0.003116719771, empty>=3.0025953993e-05
+Global PASS: phi_cong(T) <= 99997/100000 = 1 - 3e-5 certified!
+  BIG CASE (3,1,1): PASS (lv=1375266, rt=754844, p=427660, inf=35516, emp=45440, sp=1453981, 6880.9s)
+  BIG CASE (3,1,0): PASS (lv=175237, rt=116768, p=51240, inf=4734, emp=409, sp=179731, 824.9s)
+  BIG CASE (2,2,1): PASS (lv=73419, rt=28074, p=68773, inf=1, emp=1510, sp=74860, 239.9s)
+  BIG CASE (2,0,3): PASS (lv=33655, rt=272, p=21141, inf=0, emp=3736, sp=34470, 486.3s)
+  BIG CASE (2,1,3): PASS (lv=27323, rt=223, p=7658, inf=0, emp=2284, sp=26319, 199.7s)
+  BIG CASE (2,1,1): PASS (lv=21509, rt=10434, p=14682, inf=125, emp=3298, sp=24723, 70.7s)
+  BIG CASE (2,2,0): PASS (lv=18233, rt=8808, p=12304, inf=103, emp=1485, sp=19615, 46.7s)
+ALL 132 CASES VERIFIED IN 8994.41s (7 threads)! leaves=1740929 (rt=924439, p=610397) infeas=40727 empty=60317 splits=1830965
+PASS: phi_cong(T) <= 99997/100000 = 1 - 3e-5 CERTIFIED BY STANDALONE C++17 FE_UPWARD!

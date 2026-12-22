@@ -1,0 +1,688 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=2.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\area}{\operatorname{Area}}
+\newcommand{\meas}{\operatorname{meas}}
+\newcommand{\proj}{\operatorname{proj}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\unc}{\mathrm{unc}}
+
+\title{An Upper Bound of \texorpdfstring{$1 - 3 \times 10^{-5}$}{1 - 3e-5} for the Packing Density\\
+of Congruent Regular Tetrahedra in \texorpdfstring{$\R^3$}{R3}}
+\author{Anders Houlberg\\
+\small Ainders Math Lab, Copenhagen, Denmark\\
+\small \href{mailto:anders@ainders.dk}{\texttt{anders@ainders.dk}}\quad \href{https://orcid.org/0009-0001-5943-3957}{ORCID: 0009-0001-5943-3957}}
+\date{Version 1.0.0 --- 22 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that every packing of congruent regular tetrahedra $T \subset \R^3$, allowing arbitrary translations and independent rotations, has upper packing density at most
+\[
+  \phi_{\mathrm{cong}}(T) \le \frac{99997}{100000} = 1 - 3 \times 10^{-5}.
+\]
+More sharply, our zero-float exact rational global verifier and dual-compiler standalone C++17 hardware-directed rounding (\texttt{FE\_UPWARD}) verifiers certify an empty-space fraction lower bound of
+\[
+  1 - \phi_{\mathrm{cong}}(T) \ge 3.0025953993 \times 10^{-5} > \frac{3}{100000},
+\]
+improving the standing unrefereed upper bound $1 - 10^{-5}$ of Blanco G\'omez~\cite{BG2026-102a} by a factor of $3.002595\times$, the bound $1 - 2 \times 10^{-6}$ of Correia~\cite{Cor2026-102a} by $15.013\times$, and the published bound $1 - 2.6 \times 10^{-25}$ of Gravel, Elser, and Kallus~\cite{GEK2011} by more than $1.15 \times 10^{20}\times$.
+
+Building on the local edge-ball framework of~\cite{GEK2011}, the two-plane reduction, weighted-volume disk observable, cap-separation inequality, and branch-and-bound certificate architecture of~\cite{Cor2026-102a}, and the spherical-trace dual refinements of~\cite{Xia2026,BG2026-102a}, we introduce three mathematical advances: (1) a tapered edge-ball radius with orientation-dependent vertex charging ($25{,}421$ exact rational boxes) and an optimized joint multiplicity sphere $Y = 951/1000$ for a locked $6$-radius exact integer weight vector \texttt{W\_30}; (2) a full multi-piece ray-transition transportation dual (\texttt{E3}) coupled with an exact closed-form shell integral $H_p(r,R)$ and uncounted-piece-safe potentials; and (3) exact linear pairwise separation dual cuts (\texttt{P1}, \texttt{P2}, \texttt{P2\_same}) for arbitrary group multiplicities together with exact rational pairwise lower-bound reduction. The presentation is self-contained: every supporting geometric and analytic lemma is proved from first principles.
+
+The global step is certified in zero-float exact rational arithmetic (\texttt{verify\_global\_\allowbreak exact.py}) and independently in C++17 \texttt{FE\_UPWARD}. Complete local certification across all $132/132$ root cases ($1{,}740{,}929$ dual leaves, $1{,}830{,}965$ exact rational splits) is executed from scratch by a standalone, zero-Python, zero-\texttt{libm}-trigonometric, zero-FMA C++17 \texttt{FE\_UPWARD} verifier (\texttt{verify\_cpp\_\allowbreak feup.cpp} and \texttt{feup\_core.hpp}) compiled independently under both Apple Clang~21 and Homebrew GCC~15.2.0. It is cross-checked against an independent Python/\texttt{python-flint} Arb implementation on all $122/122$ small cases ($\le 1{,}000$ leaves, $2{,}354$ leaves at both $80$-bit and $128$-bit precision) and on $100\%$ of the exact-rational tree structure plus $839$ deterministic systematic $128$-bit Arb leaves across all $7/7$ large cases ($> 10{,}000$ leaves), and stress-tested by $29/29$ adversarial negative controls ($28$ three-way controls plus $1$ Python \texttt{-O} fail-closed audit control).
+\end{abstract}
+
+\section{Main Result, Context, and Overview}\label{sec:intro}
+
+Let $T \subset \R^3$ be a solid regular tetrahedron of unit edge length. Its maximum congruent packing density (allowing arbitrary rigid motions in $\mathrm{SE}(3)$ and boundary contacts) is
+\[
+  \phi_{\mathrm{cong}}(T)
+  := \sup_{\mathcal{P}} \limsup_{L \to \infty}
+     \frac{\vol\!\bigl(B_L(0) \cap \bigcup_{S \in \mathcal{P}} S\bigr)}{\vol(B_L(0))},
+\]
+where $\mathcal{P}$ ranges over families of congruent copies of $T$ with pairwise disjoint interiors. Determining $\phi_{\mathrm{cong}}(T)$ is part of Hilbert's 18th problem~\cite{Hil1900} and corresponds to Constant~\texttt{102a} in the \emph{Optimization Problems} catalog.
+
+The densest known packing of congruent regular tetrahedra is the periodic double-dimer packing of Chen, Engel, and Glotzer~\cite{CEG2010} (building on~\cite{Chen2008,TJ2009,KEG2010}), which achieves density $4000/4671 \approx 0.8563476772$. (By contrast, the more restrictive translative packing problem, where all copies share one orientation, satisfies $\phi_T(T) \le 0.374568355$~\cite{DGOV2017} and does not bound $\phi_{\mathrm{cong}}(T)$.) For unrestricted congruent packings, the first rigorous upper bound strictly below $1$ was proved by Gravel, Elser, and Kallus~\cite{GEK2011}, giving $\phi_{\mathrm{cong}}(T) \le 1 - 2.6 \times 10^{-25}$. Subsequent unrefereed computer-assisted bounds tightened the empty-space fraction through $8.42 \times 10^{-10}$~\cite{Xia2026}, $1.24 \times 10^{-9}$~\cite{NW2026-102a}, $1.02 \times 10^{-8}$~\cite{Tir2026-102a-v3}, $2 \times 10^{-6}$~\cite{Cor2026-102a}, and $10^{-5}$~\cite{BG2026-102a}. Table~\ref{tab:prior-art} summarizes selected milestones alongside our new bound.
+
+\begin{theorem}[Main Congruent Tetrahedron Packing Bound]\label{thm:main}
+Every packing of congruent regular tetrahedra $T \subset \R^3$ has upper packing density at most
+\[
+  \phi_{\mathrm{cong}}(T) \le \frac{99997}{100000} = 1 - 3 \times 10^{-5}.
+\]
+More sharply, the certified empty-space fraction satisfies $1 - \phi_{\mathrm{cong}}(T) \ge 3.0025953993 \times 10^{-5} > 3/100000$.
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Upper Bound on $\phi_{\mathrm{cong}}(T)$ & Empty-Space Lower Bound & Status & Reference \\
+\midrule
+$1$ & $0$ & Elementary & Aristotle (historical) \\
+$1 - 2.6 \times 10^{-25}$ & $2.6 \times 10^{-25}$ & Published & Gravel--Elser--Kallus~\cite{GEK2011} \\
+$1 - 8.42091720 \times 10^{-10}$ & $8.42091720 \times 10^{-10}$ & Preprint & Xiang~\cite{Xia2026} \\
+$499999/500000 = 1 - 2 \times 10^{-6}$ & $2 \times 10^{-6}$ & Preprint & Correia~\cite{Cor2026-102a} \\
+$99999/100000 = 1 - 10^{-5}$ & $10^{-5}$ & Preprint & Blanco G\'omez~\cite{BG2026-102a} \\
+\textbf{$99997/100000 = 1 - 3 \times 10^{-5}$} & \textbf{$3.0025953993 \times 10^{-5}$} & \textbf{This work} & \textbf{Theorem~\ref{thm:main}} \\
+\bottomrule
+\end{tabular}
+\caption{Selected upper bounds on the congruent packing density $\phi_{\mathrm{cong}}(T)$ of regular tetrahedra in $\R^3$ (best known lower bound: $4000/4671 \approx 0.8563476772$~\cite{CEG2010}).}
+\label{tab:prior-art}
+\end{table}
+
+\paragraph{Attribution and Lineage.}
+This proof builds on the local edge-ball method of Gravel, Elser, and Kallus~\cite{GEK2011}, the two-plane reduction, weighted-volume disk observable, cap-separation inequality, and branch-and-bound certificate architecture of Correia~\cite{Cor2026-102a}, and the spherical-trace dual refinements of~\cite{Xia2026,BG2026-102a}. To make this manuscript completely self-contained, every supporting geometric and analytic lemma used by our verifiers is stated and proved from first principles in Sections~\ref{sec:global}--\ref{sec:dual}. Our three new mathematical advances pushing the certified empty-space fraction past $3 \times 10^{-5}$ are:
+\begin{enumerate}
+  \item \textbf{Tapered edge-ball radius with orientation-dependent vertex charging and optimized joint multiplicity sphere $Y = 951/1000$} (Section~\ref{sec:global}), certifying via zero-float exact rationals an empty-space lower bound $\ge 3.0025953993 \times 10^{-5} > 3/100000$ for the locked $6$-radius exact integer weight vector \texttt{W\_30}.
+  \item \textbf{Full multi-piece ray-transition transportation dual (\texttt{E3}, \texttt{ctype = 4}) with exact closed-form shell integral $H_p(r,R)$} (Section~\ref{sec:rt}), coupling spherical-zone transportation costs, closed-form crossing masses $M_{\mathrm{in},1}, M_{\mathrm{in},2}, M_{\mathrm{out}}$ (with exact monotonic tail enclosure near $q = 8$ and $6$-panel Riemann intersection), the exact integration-by-parts identity $H_p(d,s;r,R) = \frac{1}{r}\sigma_r - \frac{1}{R}\sigma_R + J_{\mathrm{in},1} + J_{\mathrm{in},2} - J_{\mathrm{out}}$ (with $8$-panel exact derivative enclosure), and uncounted-piece-safe potentials $(u_{\unc}, v_{\unc} \le 0)$.
+  \item \textbf{Exact linear pairwise separation dual cuts (\texttt{P1}, \texttt{P2}, \texttt{P2\_same}) for arbitrary group multiplicities $n_a, n_b \ge 1$} and exact rational pairwise $x$-lower-bound reduction (Sections~\ref{sec:local} and~\ref{sec:pcuts}).
+\end{enumerate}
+
+\section{Global Step: Tapered Edge-Ball Radius, Minimum Spherical Trace, Weighted-Volume Disk Observable, and Joint Multiplicity}\label{sec:global}
+
+Fix unit edge length $1$. Each congruent regular tetrahedron $T$ has altitude $H = \sqrt{2/3} > H_0 := \frac{81649}{100000}$, volume $V_T = \frac{1}{6\sqrt{2}}$, dihedral angle $\theta = \arccos(1/3)$, angular fraction $\alpha = \theta/(2\pi)$, and free fraction $F := 1 - \alpha$. Set $K^2 := \frac{2}{9}$ and $k := \sqrt{2/9} = \frac{\sqrt{2}}{3} \le k_{\mathrm{up}} := \frac{471404520792}{10^{12}}$, and lock the exact rational global parameters
+\[
+  a = 2, \quad \ell = \frac{6}{5}, \quad S = \frac{171}{100}, \quad R = \frac{84}{1000}, \quad Y = \frac{951}{1000}, \quad C_{\mathrm{charge}} = \frac{589}{100}.
+\]
+
+\subsection{Tapered Edge-Ball Radius, Two-Plane Reduction, and One-Edge Property}\label{sec:two-plane}
+
+Take any finite packing $\mathcal{P}$ of $n$ unit regular tetrahedra with indexed vertex list $V(\mathcal{P})$ ($4n$ vertices, counted with multiplicity). On each edge $e$, let $m(p)$ be the distance from $p \in e$ to the closer endpoint of $e$, keep the trimmed segment $J_e := \{p \in e : m(p) \ge \ell R\}$, and define
+\[
+  c(p) := \min\!\left(R,\; \frac{m(p)}{a}\right),
+  \qquad
+  b(p) := k \min\!\left(c(p),\; \min_{w \in V(\mathcal{P})} |p - w|\right).
+\]
+
+\begin{lemma}[Structural Validity and Two-Plane Reduction]\label{lem:two-plane}
+The exact rational inequalities verified in \texttt{verify\_global\_exact.py} ($H_0^2 < 2/3$, $k_{\mathrm{up}}^2 \ge 2/9$, $a = 2$, $1 < \ell < a$, $aR < 1/2$, $4k_{\mathrm{up}} R < H_0$, $H_0 \ell > k_{\mathrm{up}}$, $4R^2 < 1/2$) imply:
+\begin{enumerate}
+  \item \emph{Owner geometry:} At every $p \in J_e$ with $b := b(p) > 0$, the owner $T$'s two non-incident faces lie at distance $\ge H m(p) \ge H\ell R > kR \ge b$ from $p$, so $T \cap B(p,b)$ is the exact dihedral wedge of angular fraction $\alpha$ along $e$. (The exceptional set $b(p) = 0$ consists of finitely many edge--vertex coincidences and has one-dimensional measure zero.)
+  \item \emph{Two-plane reduction:} Every $T' \in \mathcal{P} \setminus \{T\}$ meeting $B(p,b)$ intersects $B(p,b)$ in the intersection of $B(p,b)$ with \emph{at most two} half-spaces of dihedral angle $\theta = \arccos(1/3)$ (inward unit normals $n_1 \cdot n_2 = -1/3$).
+  \item \emph{One-edge-per-tetrahedron property:} For any point $w \in \R^3$, at most one edge of any tetrahedron $T$ contains a point $p$ with $|p - w| < c(p)$. Moreover, the tetrahedron owning an indexed vertex $w$ never loses edge integral to $w$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) follows immediately from $H m(p) > H_0 \ell R > k_{\mathrm{up}} R \ge k c(p) \ge b$.
+
+For Part~(2), since $4b \le 4k_{\mathrm{up}} R < H_0 < H$ and the sum of signed interior distances from any point to the four faces of $T'$ equals $H$, at most three faces of $T'$ can intersect the open ball $B(p,b)$. Suppose toward a contradiction that three faces of $T'$ with inward unit normals $n_1, n_2, n_3$ ($n_i \cdot n_j = -1/3$ for $i \ne j$) all intersect $B(p,b)$, with signed distances $d_i := \inf_{x \in T'} n_i \cdot (x - p) \in (-b, b)$ from $p$ to each bounding plane (so $T' \subseteq \bigcap_{i=1}^3 \{n_i \cdot (x-p) \ge d_i\}$). The Gram matrix of $(n_1, n_2, n_3)$ is $G = \frac{4}{3} I - \frac{1}{3}\mathbf{1}\mathbf{1}^T$ with inverse $G^{-1} = \frac{3}{4}(I + \mathbf{1}\mathbf{1}^T)$, so the unique vertex $w \in V(T')$ where these three planes meet satisfies
+\[
+  |w - p|^2 = Q(d) := d^T G^{-1} d = \frac{3}{4}\!\left(\sum_{i=1}^3 d_i^2 + \Bigl(\sum_{i=1}^3 d_i\Bigr)^2\right).
+\]
+Consider the signs of $d = (d_1, d_2, d_3) \in (-b, b)^3$:
+\begin{itemize}
+  \item \emph{All three $d_i < 0$:} Impossible, because $p$ would lie in $\operatorname{int}(T')$, contradicting disjoint interiors since $p \in T$ has interior points of $T$ arbitrarily close to it.
+  \item \emph{All three $d_i \ge 0$:} Since $T' \cap B(p,b) \ne \emptyset$, pick $X \in B(p,b)$ with $n_i \cdot (X-p) \ge d_i$ for $i=1,2,3$. Because $|n_1 + n_2 + n_3| = \sqrt{3 - 6/3} = 1$, we have $\sum_{i=1}^3 d_i \le (n_1 + n_2 + n_3)\cdot(X-p) < b$, whence $\sum_{i=1}^3 d_i^2 \le (\sum_{i=1}^3 d_i)^2 < b^2$ and $Q(d) < \frac{3}{4}(b^2 + b^2) = \frac{3}{2}b^2 < \frac{9}{2}b^2$.
+  \item \emph{Mixed signs (including zero-coordinate boundary cases, where at least one $d_i \ge 0$ and at least one $d_j \le 0$):} Every such vector lies in one of the six mixed-sign closed octants of $[-\|d\|_\infty, \|d\|_\infty]^3$. Because $Q$ is convex, its maximum over any closed mixed-sign octant of $[-1,1]^3$ is attained at a vertex having at most two nonzero coordinates of the same sign---specifically permutations of $(1,1,0)$ or $(0,-1,-1)$, where $Q = \frac{3}{4}(2+4) = \frac{9}{2}$ (whereas at $(1,1,-1)$ it equals $3$). By degree-$2$ homogeneity and the open-ball condition $\|d\|_\infty < b$,
+  \[
+    |w - p|^2 = Q(d) \le \frac{9}{2}\|d\|_\infty^2 < \frac{9}{2}b^2.
+  \]
+\end{itemize}
+In every case $|w - p| < \frac{3}{\sqrt{2}}b = b/k$, contradicting $b(p) \le k \min_{w \in V(\mathcal{P})} |p - w|$.
+
+For Part~(3), two points $p, p'$ on adjacent edges of $T$ at distances $v, v'$ from their shared vertex (angle $\pi/3$) satisfy
+\[
+  |p - p'|^2 - \frac{1}{4}(v + v')^2 = v^2 + v'^2 - vv' - \frac{1}{4}(v+v')^2 = \frac{3}{4}(v-v')^2 \ge 0,
+\]
+so $|p - p'| \ge (v + v')/2 = (v + v')/a \ge c(p) + c(p')$; opposite edges lie at distance $1/\sqrt{2} > 2R$ since $4R^2 < 1/2$. Finally, for any indexed vertex $w$ of $T$, the three incident edges satisfy $c(p) \le m(p)/2 < m(p) \le |p - w|$, while the three opposite edges lie at distance $\ge H > R \ge c(p)$ from $w$.
+\end{proof}
+
+\subsection{Minimum Spherical-Trace Lemma and Orientation-Dependent Trace Lower Bound}\label{sec:min-trace}
+
+\begin{lemma}[Minimum Spherical-Trace Lemma]\label{lem:min-trace}
+Let $P = \{X \in \R^3 : n_1 \cdot X \ge d,\; n_2 \cdot X \ge -s\}$ ($n_1 \cdot n_2 = -1/3$, $d \ge 0$, $s \ge -d$) be any two-plane piece (or single half-space) at Euclidean distance $\dist(0, P) \le z < \rho$ from the origin. Then its normalized spherical trace $\sigma_\rho(d,s) := \frac{1}{4\pi\rho^2}\area(P \cap \partial B(0,\rho))$ satisfies
+\[
+  \sigma_\rho(d,s) \ge a_*(z/\rho) := \sigma_1\!\left(\frac{z}{\sqrt{3}\,\rho},\; -\frac{z}{\sqrt{3}\,\rho}\right),
+\]
+where $a_*(t)$ is strictly decreasing on $[0,1]$, equals the trace of the outward-oriented dihedral wedge whose ridge line lies at distance $t$ from the origin, and satisfies
+\[
+  a_*(t) \ge f_{\mathrm{cor}}(t) := 0.19591 - 0.28868\,t + 0.075\,t^2 \qquad \forall t \in [0,1].
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (Latitude minimization for a dihedral wedge).} Fix a dihedral wedge $W$ of opening angle $\theta = 2h$ ($\sin h = 1/\sqrt{3}$) whose ridge line lies at perpendicular distance $x \ge 0$ from the origin. Slice $\partial B(0,\rho)$ at normalized axial latitude $v \in [-1,1]$ (normalized spherical surface measure $\frac{1}{2}\,dv$) to obtain a transverse circle of radius $c = \rho\sqrt{1 - v^2}$. For $c \le x$, $0$ is a valid lower bound on angular coverage. For $c > x$, put $\eta := x/c \in [0,1)$, place the circle center at the origin of the transverse plane, and place the wedge apex at $(x,0)$. A ray emitted from the apex at angle $\psi \in [-\pi,\pi]$ measured from the outward direction intersects the circle at central angle $\gamma(\psi) = \psi - \arcsin(\eta\sin\psi)$. Differentiating gives
+\[
+  \gamma'(\psi) = 1 - \frac{\eta\cos\psi}{\sqrt{1 - \eta^2\sin^2\psi}},
+  \qquad
+  \gamma''(\psi) = \frac{\eta(1-\eta^2)\sin\psi}{(1-\eta^2\sin^2\psi)^{3/2}} \ge 0 \quad (\psi \in [0,\pi]).
+\]
+Since $\gamma'$ is even and nondecreasing on $[0,\pi]$, the integral $\frac{1}{2\pi}\int_{\psi_0-h}^{\psi_0+h} \gamma'(\psi)\,d\psi$ over any wedge orientation $\psi_0$ attains its global minimum at the outward direction $\psi_0 = 0$, yielding minimum angular fraction
+\[
+  \frac{\gamma(h) - \gamma(-h)}{2\pi} = \alpha - \frac{1}{\pi}\arcsin\!\left(\frac{x}{\sqrt{3}\,c}\right).
+\]
+Integrating over $|v| < \sqrt{1 - t^2}$ ($t = x/\rho$) with measure $\frac{1}{2}\,dv$ gives $\sigma_\rho(W) \ge \frac{1}{2}\int_{-\sqrt{1-t^2}}^{\sqrt{1-t^2}} \bigl[\alpha - \frac{1}{\pi}\arcsin(\frac{t}{\sqrt{3}\sqrt{1-v^2}})\bigr]\,dv = a_*(t)$. The outward wedge at distance $t$ has $n_1 \cdot X \ge t\sin h = t/\sqrt{3}$ and $n_2 \cdot X \ge t/\sqrt{3}$, i.e., $(d,s) = (t/\sqrt{3}, -t/\sqrt{3})$, so $a_*(t) = \sigma_1(t/\sqrt{3}, -t/\sqrt{3})$.
+
+\emph{Step 2 (Convexity and quadratic lower bound $f_{\mathrm{cor}}$).} Differentiating $a_*(t)$ gives $a_*'(t) = -\frac{1}{\pi\sqrt{3}}\arccos\bigl(\frac{\sqrt{2}\,t}{\sqrt{3-t^2}}\bigr) < 0$ (so $a_*$ is strictly decreasing, with $a_*'(0) = -\frac{1}{2\sqrt{3}} > -0.28868$) and
+\[
+  a_*''(t) = \frac{\sqrt{2}}{\pi(3-t^2)\sqrt{1-t^2}} \ge \frac{\sqrt{2}}{3\pi} > 0.15 \qquad \text{on } (0,1).
+\]
+Since $a_*(0) = \alpha > 0.19591$, Taylor's theorem gives $a_*(t) \ge f_{\mathrm{cor}}(t) = 0.19591 - 0.28868\,t + 0.075\,t^2$ on $[0,1]$.
+
+\emph{Step 3 (Arbitrary two-plane pieces).} Let $q \in P$ be the unique point of $P$ closest to the origin, so $|q| = \dist(0,P) \le z$. Translating the recession dihedral wedge $\{Y : n_1 \cdot Y \ge 0,\; n_2 \cdot Y \ge 0\}$ so that its ridge line passes through $q$ yields a dihedral wedge $W_q \subseteq P$ whose ridge line has perpendicular distance $x \le |q| \le z$ from the origin. By Step~1 and strict monotonicity of $a_*$, $\sigma_\rho(d,s) \ge \sigma_\rho(W_q) \ge a_*(x/\rho) \ge a_*(z/\rho)$. For a single half-space ($s = 1$), adjoining an auxiliary plane at dihedral angle $\theta$ through $q$ reduces to the two-plane case.
+\end{proof}
+
+Now measure lengths in units of $R$ and center a sphere of radius $s$ at a charged point (either a vertex at $s = S = 1.71$ or an empty point at $s = Y = 0.951$). Suppose an edge line $e$ lies at perpendicular distance $x < s$ from the sphere center, with orthogonal foot inside $e$ at distance $u$ from the nearer endpoint of $e$. Since $H_0/2 > R(S + 1)$ and $x \le 1$, the farther non-incident face cannot intersect the sphere.
+
+At normalized axial latitude $v \in [-1,1]$ (measure $\frac{1}{2}\,dv$, axial displacement $sv$ toward the farther endpoint), the nearer non-incident face has inward unit normal $H\hat{z} - \frac{1}{\sqrt{3}}e_{\mathrm{bis}}$ (where $e_{\mathrm{bis}}$ is the unit inward dihedral bisector perpendicular to $e$). Write $t := x/s$ and let $v_0$ be the transverse vector from the sphere center to the foot. Latitudes where the signed distance to the nearer non-incident face can be negative satisfy $q + v < \sqrt{(1-v^2)/2}$, whose roots are $v_\pm = -\frac{2q}{3} \pm \frac{\sqrt{3-2q^2}}{3}$; accounting for $q + v < 0$ bounds their normalized measure $\frac{1}{2}\meas(\{v \in [-1,1] : \text{clipped}\})$ above by the nonincreasing function
+\[
+  B(q) := \begin{cases}
+    1, & q < 0,\\
+    \frac{1}{2}\bigl(1 - \frac{2q}{3} + w\bigr), & 0 \le q < 1,\\
+    w, & q \ge 1,
+  \end{cases}
+  \qquad w := \frac{\sqrt{\max(0,\, 3 - 2q^2)}}{3}.
+\]
+Splitting by the sign of $e_{\mathrm{bis}} \cdot v_0$:
+\begin{itemize}
+  \item \emph{Case $e_{\mathrm{bis}} \cdot v_0 \ge 0$:} The dangerous transverse term is at most $s\sqrt{1-v^2}/\sqrt{3}$, giving $q = u/s$. By Lemma~\ref{lem:min-trace}, the outward wedge minimizes every latitude simultaneously, has total trace $a_*(t) \ge f_{\mathrm{cor}}(t)$, and using $\arcsin z \ge z$ and $c \le s$, contributes at most $\alpha - \frac{t}{\pi\sqrt{3}} < 0.196 - 0.183\,t$ per retained latitude. Subtracting the clipped latitudes gives full-sphere trace $\ge f_{\mathrm{cor}}(t) - B(u/s)(0.196 - 0.183\,t)$.
+  \item \emph{Case $e_{\mathrm{bis}} \cdot v_0 < 0$:} Here $\cos\psi_0 < 0$, so $(x/c)[\sin(\psi_0+h) - \sin(\psi_0-h)] = 2(x/c)\cos\psi_0\sin h < 0$; by monotonicity of $\arcsin$, every latitude with $c > x$ (full-sphere measure $\sqrt{1-t^2}$) covers angular fraction at least $\alpha > 0.19591$ before end-face clipping. Subtracting the clipped latitude measure $B((u - x/\sqrt{2})/s)$ gives trace $\ge 0.19591\bigl[\sqrt{1-t^2} - B((u - x/\sqrt{2})/s)\bigr]$.
+\end{itemize}
+Hence, independent of orientation, the normalized solid-angle trace of $T$ on the sphere of radius $s$ is at least
+\[
+  T(u,x;s) := \min\!\left\{ f_{\mathrm{cor}}(t) - B(u/s)(0.196 - 0.183\,t),\;\; 0.19591\!\left[\sqrt{1-t^2} - B\!\left(\frac{u - x/\sqrt{2}}{s}\right)\right] \right\}.
+\]
+
+\subsection{Vertex Charging and Global Edge-Integral Lower Bound \texorpdfstring{$I_{\mathrm{global}}$}{I\_global}}\label{sec:charging}
+
+Bounding the loss in $b(p)^2/K^2$ pointwise by $\sum_w (c(p)^2 - |p-w|^2)_+$, any contributing edge has $x \le 1$ and $u \ge \ell - 1 > 0$. Extending the far end to $+\infty$ bounds the loss for a single edge--vertex pair above by $\frac{4}{3}R^3 L(u,x)$, where
+\[
+  L(u,x) := \frac{3}{4}\int_\ell^\infty \bigl[\min(1, v^2/a^2) - x^2 - (v-u)^2\bigr]_+\,dv
+\]
+is nonincreasing in $x$, nondecreasing in $u$, and constant in $u$ for $u \ge a+1$. On $[\ell-1, a+1] \times [0,1]$, \texttt{verify\_global\_exact.py} partitions the domain into \textbf{$25{,}421$ exact rational boxes} and verifies on every box that either $L(v,x) = 0$ or $L(v,x) \le C_{\mathrm{charge}} \cdot T_{\mathrm{lo}}(u,x,y;S)$ ($C_{\mathrm{charge}} = 589/100$). Each vertex owner occupies normalized solid angle $(3\theta - \pi)/(4\pi) = 0.0438699\ldots > 0.0438$ on its $SR$-sphere, leaving at most $0.9562$ for all other tetrahedra. Summing over all $4n$ vertices and subtracting from the unclipped tapered edge integral $6R^2 - 12R^3(2a/3 + \ell^3/(3a^2))$ yields
+\begin{align*}
+  \frac{1}{n}\sum_{T \in \mathcal{P}} \sum_{e \subset T} \int_{J_e} b(p)^2\,dp
+  &\ge I_{\mathrm{global}}
+   := K^2 R^2\!\left[6 - 12R\!\left(\frac{2a}{3} + \frac{\ell^3}{3a^2}\right) - \frac{16}{3}\cdot\frac{9562}{10000}\cdot C_{\mathrm{charge}} R\right]\\
+  &= \frac{760917913}{244140625000} \ge 0.003116719771.
+\end{align*}
+
+\subsection{Weighted-Volume Disk Observable \texorpdfstring{$F_t$}{Ft}, Joint Multiplicity \texorpdfstring{$C_*$}{C*}, and Global Bound}\label{sec:disk-global}
+
+For any measurable set $P \subset \R^3$ and radius $t \in (0,1]$ in the rescaled unit ball $B(0,1)$, define the rotationally invariant weighted-volume observable
+\[
+  F_t(P) := \frac{1}{\pi^2}\int_{P \cap B(0,t)} \frac{dX}{\sqrt{t^2 - |X|^2}},
+  \qquad
+  D(t) := F t^2 - \sum_{T' \in \mathcal{P} \setminus \{T\}} F_t(T').
+\]
+
+\begin{lemma}[Planar Disk Reduction and Additivity of $F_t$]\label{lem:disk-reduction}
+\begin{enumerate}
+  \item For any cylinder-like two-plane piece $P = \{X \in B(0,1) : n_1 \cdot X \ge d,\; n_2 \cdot X \ge -s\}$ (including a single half-space when $s = 1$, or the owner dihedral wedge when $d = s = 0$), choose Cartesian coordinates $(X,Y,Z)$ with the $Z$-axis parallel to $n_1 \times n_2$. Integrating out $Z$ via $\int_{-\sqrt{t^2-r^2}}^{\sqrt{t^2-r^2}} \frac{dZ}{\sqrt{t^2-r^2-Z^2}} = \pi$ ($r^2 = X^2+Y^2 < t^2$) yields
+  \[
+    F_t(P) = \frac{1}{\pi}\area\!\bigl(\{(X,Y) : X^2+Y^2 < t^2,\; (X,Y,0) \in P\}\bigr) =: F_{\mathrm{disk}}(t,d,s),
+  \]
+  which depends \emph{only} on $(t,d,s)$, independent of the piece's orientation relative to $e$.
+  \item In particular, $F_t(B(0,t)) = t^2$ and $F_t(T) = \alpha t^2$. By disjointness of $\mathcal{P}$,
+  \[
+    D(t) = F_t\!\Bigl(B(0,t) \setminus \bigcup\mathcal{P}\Bigr)
+         = \frac{1}{\pi^2}\int_{B(0,t) \setminus \bigcup\mathcal{P}} \frac{dX}{\sqrt{t^2-|X|^2}}
+         = F t^2 - \sum_{T' \ne T} F_{\mathrm{disk}}(t, d_{T'}, s_{T'}) \ge 0.
+  \]
+\end{enumerate}
+\end{lemma}
+
+Fix the locked $6$-radius exact integer weight vector \texttt{W\_30}:
+\[
+  \{(t_i, W_i)\}_{i=1}^6 = \{(0.12,\, 12),\; (0.15,\, 12),\; (0.18,\, 108),\; (0.36,\, 47),\; (0.42,\, 99),\; (0.90,\, 204)\}.
+\]
+At any empty point $y \in \R^3 \setminus \bigcup\mathcal{P}$, classify each contributing edge segment by its smallest active index $i \in \{0,\dots,5\}$ for which there exists $p \in J_e$ with $|p - y| < t_i b(p)$. Setting $m = \min(m(p)/R, a) \in [\ell, a]$, the transverse distance $x$ and foot distance $u$ (in units of $R$) satisfy $x \le \rho := t_i k m / a$ and $u \ge m - \sqrt{\rho^2 - x^2}$. On the common sphere $\partial B(y, YR)$ ($Y = 951/1000$, with $k_{\mathrm{up}} t_5 < Y < 1$), \texttt{verify\_global\_exact.py} proves via exact rational box subdivision (\texttt{mult\_boxes = [10, 17, 35, 40, 29, 13]}) that the tetrahedron owning such a segment occupies normalized spherical trace at least
+\[
+  G = (0.1789,\; 0.1748,\; 0.1707,\; 0.1467,\; 0.1390,\; 0.0820),
+\]
+so the integer counts $n_0, \dots, n_5$ of first-active edges at $y$ satisfy $\sum_{i=0}^5 n_i G_i \le 1$.
+
+Along any edge line parameterized by arclength $v$, put $g(v) := t^2 b(p(v))^2 - |p(v) - y|^2$ and $\lambda := 1 - K^2 t^2 > 0$. Because $g(v) + \lambda v^2$ is a pointwise minimum of concave quadratics and affine functions, it is concave (and $g$ itself is concave, so $\{g > 0\}$ is a single interval); hence on any open interval $(A,B)$ where $g(v) > 0$, $g(v) \ge \lambda(v-A)(B-v)$, yielding the singular chord bound
+\[
+  \int_{p \in J_e,\, |p-y| < t b(p)} \frac{dp}{\pi\sqrt{t^2 b(p)^2 - |p-y|^2}}
+  = \frac{1}{\pi}\int_A^B \frac{dv}{\sqrt{g(v)}}
+  \le \frac{1}{\sqrt{1 - K^2 t^2}}.
+\]
+Exhaustive exact-rational enumeration over all multisets with $\sum_{i=0}^5 n_i G_i \le 1$ attains its maximum at the profile $(2,2,5,5,5,5,5,5,5,5)$:
+\begin{align*}
+  C_* &:= \max_{n \in \N^6,\, n\cdot G \le 1} \sum_{i=0}^5 n_i \sum_{j \ge i} \frac{W_j}{\sqrt{1 - K^2 t_j^2}} \\
+      &\le 2766.967269102 \;\;(\text{exact }\Q),
+      \qquad
+      C_* \le 2766.967269100 \;\;(\text{C++ }\texttt{FE\_UPWARD}).
+\end{align*}
+
+Assuming the Local Theorem ($\sum_{i=1}^6 W_i D(t_i) \ge 1$ for every admissible local configuration in $B(0,1)$, certified in Sections~\ref{sec:local}--\ref{sec:receipts}), scaling $D(t_i)$ back to $B(p,b(p))$ multiplies by $\pi b(p)^2$:
+\[
+  \pi b(p)^2 \le \sum_{i=1}^6 W_i \int_{B(p, t_i b(p)) \setminus \bigcup\mathcal{P}} \frac{dy}{\pi\sqrt{t_i^2 b(p)^2 - |y-p|^2}}.
+\]
+For any large ball $B_L$, apply this to the finite subpacking $\mathcal{P}_L$ of $N$ tetrahedra meeting $B_L$ (all edge-ball neighborhoods lie inside $B_{L + 1 + kR}$). Integrating over $p \in J_e$ for all edges $e$ of $\mathcal{P}_L$ and applying Tonelli's theorem gives
+\[
+  N\pi I_{\mathrm{global}}
+  \le \sum_{T \in \mathcal{P}_L} \sum_{e \subset T} \int_{J_e} \pi b(p)^2\,dp
+  \le C_* \cdot \vol\!\Bigl(B_{L + 1 + kR} \setminus \bigcup\mathcal{P}_L\Bigr).
+\]
+Since $\vol(\bigcup\mathcal{P}_L) = N V_T = N/(6\sqrt{2})$, we obtain $\vol(B_{L+1+kR}) - N V_T \ge \beta N V_T$ with
+\[
+  \beta \ge \frac{6\sqrt{2}\,\pi\,I_{\mathrm{global}}}{C_*} \ge 3.0026855578 \times 10^{-5},
+  \qquad
+  \frac{\beta}{1+\beta} \ge 3.0025953993 \times 10^{-5} > \frac{3}{100000}.
+\]
+Because the occupied volume inside $B_L$ is at most $N V_T \le \frac{1}{1+\beta}\vol(B_{L+1+kR})$, dividing by $\vol(B_L)$ and taking $\limsup_{L\to\infty}$ proves Theorem~\ref{thm:main}.
+
+\section{Local Piece Model, Exact Primitives, Pairwise Separation, and Root Coverage}\label{sec:local}
+
+Rescale $B(p,b(p))$ to $B(0,1)$. By Lemma~\ref{lem:two-plane}, each other tetrahedron $T' \in \mathcal{P} \setminus \{T\}$ meeting $B(0,1)$ is represented by a two-plane piece $P = \{X \in B(0,1) : n_1 \cdot X \ge d,\; n_2 \cdot X \ge -s\}$ with $n_1 \cdot n_2 = -1/3$, $d \in [0,1]$, and $s \in [-d, 1]$ ($s = 1$ for a single half-space). Its Euclidean distance to the origin is $\dist(d,s) = d$ if $3s \ge d$, and $\sqrt{(9d^2 + 9s^2 - 6ds)/8}$ if $3s < d$ (compactly $\dist(d,s)^2 = d^2 + (d - 3s)_+^2/8$, so $d \le \dist(d,s) \le \sqrt{3}\,d$ on $s \ge -d$). At the boundary radius $\rho = 1$, $\sigma_1(d,s)$ denotes the trace of the closed two-plane piece $\overline{P} = \{n_1 \cdot X \ge d,\; n_2 \cdot X \ge -s\}$ on $\partial B(0,1)$ (equivalently $\lim_{\rho \to 1^-} \sigma_\rho(d,s)$, preserving $\sum_{T' \ne T} \sigma_1(d_{T'}, s_{T'}) \le F$).
+
+\subsection{Lipschitz Continuity, Closed-Form Primitives, and Partial Derivatives}\label{sec:primitives}
+
+Both numerical engines (\texttt{exact\_arb.py} and \texttt{feup\_core.hpp}) implement the exact closed forms and partial derivative enclosures below.
+
+\paragraph{Direct geometric coordinatewise Lipschitz continuity.}
+Shifting a half-space boundary $n_i \cdot X \ge \tau$ by $\Delta$ alters its intersection with the disk $D_t$ by a strip of width $|\Delta|$ and chord length at most $2t$, so $|F_{\mathrm{disk}}(t, d+\Delta, s) - F_{\mathrm{disk}}(t,d,s)| \le \frac{2t}{\pi}|\Delta|$ and similarly in $s$. On $\partial B(0,\rho)$, the altered spherical zone has normalized area at most $\frac{|\Delta|}{2\rho}$ under $n_i \cdot \omega \sim \mathrm{Unif}[-1,1]$, so $|\sigma_\rho(d+\Delta,s) - \sigma_\rho(d,s)| \le \frac{|\Delta|}{2\rho}$ and similarly in $s$. Consequently $F_{\mathrm{disk}}(t,\cdot,\cdot)$, $\sigma_\rho(\cdot,\cdot)$, and the shell integral $H_p(\cdot,\cdot;r,R) = \int_{1/R}^{1/r} \sigma_1(dz,sz)\,dz$ are globally coordinatewise Lipschitz (hence absolutely continuous in each coordinate), justifying differentiation under the integral sign in Section~\ref{sec:rt} and Lemma~\ref{lem:deriv-corner}.
+
+\paragraph{1. Disk primitive $F_{\mathrm{disk}}(t,d,s)$ and its partial derivatives.}
+In transverse coordinates with $n_1 = (1,0)$ and $n_2 = (-1/3, \sqrt{8}/3)$, the piece is $\{(X,Y) : X \ge d,\; Y \ge (X-3s)/\sqrt{8}\}$ with corner $(X_0,Y_0) = (d, (d-3s)/\sqrt{8})$ at squared radius $h^2 := (9d^2 + 9s^2 - 6ds)/8$. Writing $r_d := \sqrt{(t^2-d^2)_+}$ and $r_s := \sqrt{(t^2-s^2)_+}$, the retained chords along the two boundary lines have lengths
+\begin{align*}
+  C_1(t,d,s) &= \min\!\left(2r_d,\; \max\!\left(0,\, r_d + \frac{3s-d}{\sqrt{8}}\right)\right),\\
+  C_2(t,d,s) &= \min\!\left(2r_s,\; \max\!\left(0,\, r_s + \frac{s-3d}{\sqrt{8}}\right)\right),
+\end{align*}
+giving exact partial derivatives everywhere:
+\[
+  \partial_d F_{\mathrm{disk}}(t,d,s) = -\frac{C_1(t,d,s)}{\pi} \in \left[-\frac{2t}{\pi}, 0\right],
+  \qquad
+  \partial_s F_{\mathrm{disk}}(t,d,s) = \frac{C_2(t,d,s)}{\pi} \in \left[0, \frac{2t}{\pi}\right].
+\]
+Define the saturated circular-cap antiderivative $g_t(x) := t^2\arcsin(x/t) + x\sqrt{t^2-x^2}$ for $|x| \le t$, extended constantly by $\pm\frac{\pi}{2}t^2$ for $\pm x \ge t$ (so $g_t'(x) = 2\sqrt{(t^2-x^2)_+}$). The four geometric regimes are:
+\begin{itemize}
+  \item $d \ge t$: $F_{\mathrm{disk}} = 0$.
+  \item $d < t$ and $h^2 \le t^2$ (corner inside $\overline{D_t}$): decomposing $P \cap D_t$ into a circular sector of angle $\theta - \arcsin(d/t) + \arcsin(s/t)$ plus two signed triangles yields
+  \[
+    F_{\mathrm{disk}}(t,d,s) = \frac{1}{2\pi}\!\left(\theta t^2 + g_t(s) - g_t(d) + \frac{d^2 + s^2 - 6ds}{\sqrt{8}}\right).
+  \]
+  \item $d < t$, $h^2 > t^2$, and $3s \le d$: $P \cap D_t = \emptyset$, so $F_{\mathrm{disk}} = 0$.
+  \item $d < t$, $h^2 > t^2$, and $3s > d$: if $s > 3d$ then $F_{\mathrm{disk}} = \frac{1}{\pi}(g_t(s) - g_t(d))$ (difference of two caps); otherwise $F_{\mathrm{disk}} = \frac{1}{2\pi}(\pi t^2 - 2g_t(d))$ (single first-face cap).
+\end{itemize}
+
+\paragraph{2. Spherical primitive $\sigma_\rho(d,s)$ and its partial derivatives.}
+Set $x_1 := d/\rho$, $x_2 := -s/\rho$, $C := 1/3$, and $S_0 := \sqrt{8}/3$ ($n_1 \cdot n_2 = -C$), and let $C_i := \{\omega \in S^2 : n_i \cdot \omega \ge x_i\}$ denote the two spherical caps (normalized areas $\frac{1-x_i}{2}$ for $|x_i| \le 1$). If $x_1 \ge 1$ or $x_2 \ge 1$, then $\sigma_\rho = 0$. If $x_2 \le -1$, then $\sigma_\rho = \frac{1-x_1}{2}$ (or $1$ if $x_1 \le -1$); symmetrically if $x_1 \le -1$ and $|x_2| < 1$, then $\sigma_\rho = \frac{1-x_2}{2}$.
+
+In the interior lens regime ($|x_1| < 1$ and $|x_2| < 1$), put $R_i := \sqrt{1-x_i^2} > 0$. On the latitude circle $n_1 \cdot \omega = x_1$ (geodesic curvature $\kappa_g = x_1/R_1$), the retained arc has half-angle $A_1 := \arccos_{\clip}\!\bigl(\frac{x_2 + Cx_1}{S_0 R_1}\bigr) \in [0,\pi]$ (arc length $2R_1 A_1$), and symmetrically $A_2 := \arccos_{\clip}\!\bigl(\frac{x_1 + Cx_2}{S_0 R_2}\bigr)$ on $n_2 \cdot \omega = x_2$. At transverse intersections, the interior corner angle is $\Phi := \arccos_{\clip}\!\bigl(\frac{C + x_1 x_2}{R_1 R_2}\bigr)$. By the Gauss--Bonnet theorem on $S^2$ ($K \equiv 1$),
+\[
+  \area(C_1 \cap C_2) = 2\pi - \bigl[2(\pi-\Phi) + 2x_1 A_1 + 2x_2 A_2\bigr] = 2\Phi - 2x_1 A_1 - 2x_2 A_2,
+\]
+yielding the master formula
+\[
+  \sigma_\rho(d,s) = \frac{\Phi - x_1 A_1 - x_2 A_2}{2\pi}.
+\]
+Direct sign inspection confirms that this clipped formula agrees identically with all four nontransverse cap regimes: (i) disjoint caps ($\Phi = A_1 = A_2 = 0 \Rightarrow \sigma_\rho = 0$); (ii) $C_1 \subseteq C_2$ ($\Phi = A_1 = \pi,\; A_2 = 0 \Rightarrow \sigma_\rho = \frac{1-x_1}{2}$); (iii) $C_2 \subseteq C_1$ ($\Phi = A_2 = \pi,\; A_1 = 0 \Rightarrow \sigma_\rho = \frac{1-x_2}{2}$); and (iv) complementary overlapping caps ($C_1 \cup C_2 = S^2$, $x_1 + x_2 < 0$, $\Phi = 0,\; A_1 = A_2 = \pi \Rightarrow \sigma_\rho = -\frac{x_1+x_2}{2} = \frac{1-x_1}{2} + \frac{1-x_2}{2} - 1$).
+
+Shifting $x_1$ by $dx_1$ sweeps a spherical ribbon of area $-2A_1\,dx_1$, giving almost everywhere
+\[
+  \partial_d \sigma_\rho(d,s) = -\frac{A_1}{2\pi\rho} \in \left[-\frac{1}{2\rho}, 0\right],
+  \qquad
+  \partial_s \sigma_\rho(d,s) = \frac{A_2}{2\pi\rho} \in \left[0, \frac{1}{2\rho}\right].
+\]
+At tangencies ($R_i = 0$), both verifiers enclose $A_i/\pi \subseteq [0,1]$ conservatively.
+
+\subsection{Pairwise Separation, Exact Rational Box Reduction, and 132-Case Coverage}\label{sec:coverage}
+
+\begin{lemma}[Pairwise Separation~\cite{Cor2026-102a}]\label{lem:pair-sep}
+Any two distinct pieces $i \ne j$ in $B(0,1)$ satisfy $\min(s_i, s_j) \le \sqrt{3}(d_i + d_j)$.
+\end{lemma}
+
+\begin{proof}
+Suppose $h := \min(s_i, s_j) > \sqrt{3}(d_i + d_j)$. Inside $B(0,h)$ the companion constraints $n_{2,i}\cdot X \ge -s_i$ and $n_{2,j}\cdot X \ge -s_j$ are inactive, so pieces $i,j$ intersect $\partial B(0,h)$ in spherical caps of angular radii $\frac{\pi}{2} - \arcsin(d_i/h)$ and $\frac{\pi}{2} - \arcsin(d_j/h)$ centered at $n_{1,i}, n_{1,j}$. Let $W$ be the owner dihedral wedge; its polar cone $W^\circ$ intersects $S^2$ in a great-circle arc of length $\pi - \theta$. By Moreau decomposition $n_{1,i} = \proj_W(n_{1,i}) + \proj_{W^\circ}(n_{1,i})$, disjointness of piece $i$ from $W \cap B(0,h)$ gives $|\proj_W(n_{1,i})| \le d_i/h$, so $n_{1,i}$ lies within angular distance $\arcsin(d_i/h)$ of $W^\circ \cap S^2$ (and likewise for $n_{1,j}$). Disjointness of the two caps requires $\angle(n_{1,i}, n_{1,j}) \ge \pi - \arcsin(d_i/h) - \arcsin(d_j/h)$. Combining this with the polar arc length $\pi - \theta$ yields $\arcsin(d_i/h) + \arcsin(d_j/h) \ge \theta/2 = \arcsin(1/\sqrt{3})$. Yet convexity of $\arcsin$ on $[0,1]$ with $\arcsin(0)=0$ and $(d_i+d_j)/h < 1/\sqrt{3}$ gives $\arcsin(d_i/h) + \arcsin(d_j/h) < \arcsin(1/\sqrt{3})$, a contradiction.
+\end{proof}
+
+For a node of box-grouped pieces $\{(n_g, k_g, [x_g,y_g] \times [u_g,v_g])\}$, the exact rational routine \texttt{reduce\_groups\_\allowbreak exact} applies three passes of:
+\begin{enumerate}
+  \item $y_g \leftarrow \min(y_g, Z_{k_g+1})$ and $u_g \leftarrow \max(u_g, -y_g)$;
+  \item for every other piece ($o \ne g$, or $o = g$ with $n_g \ge 2$): if $u_o > \mathrm{SQ3\_HI}(y_g + y_o)$ then $v_g \leftarrow \min\bigl(v_g,\; \mathrm{SQ3\_HI}(y_g + y_o)\bigr)$; if $u_{\min} := \min(u_g, u_o) > 0$ then
+  \[
+    x_g \leftarrow \max\!\bigl(x_g,\; u_{\min}\cdot\mathrm{INV\_SQ3\_LO} - y_o\bigr),
+  \]
+  where $\mathrm{SQ3\_HI} = 1732050808/10^9 > \sqrt{3}$ and $\mathrm{INV\_SQ3\_LO} = 577350269/10^9 < 1/\sqrt{3}$;
+  \item empty-box rejection if $x_g > y_g$, $u_g > v_g$, $\dist(x_g, v_g) \ge Z_{k_g+1}$, or $\dist(y_g, \max(u_g, -y_g)) < Z_{k_g}$.
+\end{enumerate}
+
+Partition pieces inside $B(0,0.90)$ into three distance zones by $\dist(d,s)$: $Z_0 = [0, 0.15)$, $Z_1 = [0.15, 0.36)$, $Z_2 = [0.36, 0.90)$. Let $n_0, n_1, n_2$ be the counts in $Z_0, Z_1, Z_2$ and $m = \min(3, n_2)$. When $m = 3$, three pieces in $Z_2$ are tracked as counted and every remaining piece in $Z_2$ is handled individually as uncounted on the conservative outer rectangle $[d_{\min}, 0.90] \times [-0.90, 1.0]$ with exact rational $d_{\min} = 0.358 \cdot \mathrm{INV\_SQ3\_LO} = 0.206691396302 < 0.358/\sqrt{3}$ (enclosed downward via \texttt{Iv::from\_rat} in C++) and $\dist(d,s) \in [0.358, 0.90)$. By Lemma~\ref{lem:min-trace}, both verifiers certify $6a_*(0.15) > F$ and $n_0 a_*(0.15) + (8-n_0)a_*(0.36) > F$ for all $0 \le n_0 \le 5$, so the \textbf{$132$} triples $\{(n_0,n_1,m) : 0 \le n_0 \le 5,\; 0 \le n_1 \le 7-n_0,\; 0 \le m \le 3\}$ cover all feasible configurations ($108$ sphere-feasible plus $24$ infeasible).
+
+\section{Multi-Piece Ray-Transition Transportation Dual (\texorpdfstring{\texttt{E3}}{E3}) and Exact Shell Integral \texorpdfstring{$H_p(r,R)$}{Hp(r,R)}}\label{sec:rt}
+
+Let $\nu = d\Omega/(4\pi)$ be normalized surface measure on $S^2$. For any shell $0 < r < R \le 0.90$ (from the $20$ shells in \texttt{SHELLS}), put $L := 1/R$, $U := 1/r$, and define the radial empty-shell integral
+\begin{align*}
+  H_{r,R} &:= \int_r^R E(\rho)\,\frac{d\rho}{\rho^2} = \int_L^U E(1/z)\,dz = F(U - L) - \sum_p H_p(r,R),\\
+  H_p(r,R) &:= \int_L^U \sigma_1(dz, sz)\,dz.
+\end{align*}
+
+\subsection{Exact Closed-Form Crossing Masses, Shell Integral \texorpdfstring{$H_p$}{Hp}, and Derivatives}\label{sec:hp}
+
+For any bounding face $n \cdot X \ge a$ with companion signed offset $b$, set $A := |a|$ and $\sgn \in \{+1,-1\}$: face-$1$ entry has $(A,b,\sgn) = (d,-s,+1)$ for $d > 0$; face-$2$ entry has $(-s,d,+1)$ for $s < 0$; face-$2$ exit has $(s,d,-1)$ for $s > 0$. When $A = 0$ (plane through the origin), no radial ray crosses that face on $(r,R)$, so $M = J = 0$. For $A > 0$, set $N := \sgn\, A + 3b$ and $h^2 := 9A^2 + 6\sgn\, A b + 9b^2 = 8A^2 + N^2 \ge 8A^2$. For $z > 0$ with $w := \min(1, Az) < 1$, define
+\[
+  u(z) := \frac{Nz}{\sqrt{8(1-w^2)}}, \qquad
+  v(z) := \frac{N}{\sqrt{h^2(1-w^2)}}, \qquad
+  q := h^2 z^2
+\]
+(so $|u(z)| < 1 \iff q < 8$ when $Az < 1$, and $\clip(u(z)) \in [-1,1]$ extends continuously throughout $Az < 1$). Conditioning on latitude $n \cdot \omega = az$ gives the exact crossing mass
+\[
+  M(a,b,\sgn;r,R) = \frac{A}{2\pi}\int_L^U \mathbf{1}_{Az < 1}\arccos\bigl(\clip(u(z))\bigr)\,dz = G(A,b,\sgn;U) - G(A,b,\sgn;L),
+\]
+where direct differentiation verifies $\frac{d}{dz}G = \frac{A}{2\pi}\mathbf{1}_{Az<1}\arccos(\clip(u(z)))$ for
+\[
+  G(A,b,\sgn;z) = \begin{cases}
+    \dfrac{w\arccos(u(z)) + \arcsin(v(z))}{2\pi}, & q < 8 \text{ and } Az < 1,\\[6pt]
+    \dfrac{1}{4}, & (q \ge 8 \text{ or } Az \ge 1) \text{ and } N \ge 0,\\[6pt]
+    \dfrac{w\pi - \pi/2}{2\pi}, & (q \ge 8 \text{ or } Az \ge 1) \text{ and } N < 0.
+  \end{cases}
+\]
+Near the saturation point $z_* := \sqrt{8/h^2} \le 1/A$, monotonicity of $u(z)$ on $[z, z_*]$ gives the tail enclosure (with $O((z_*-z)^{3/2})$ sharpness for $N \ne 0$, and exact linear rate $\frac{A}{4}(z_*-z)$ for $N = 0$):
+\begin{align*}
+  N \ge 0:\quad & G(z) \in \left[\frac{1}{4} - \frac{A(z_*-z)_+}{2\pi}\arccos(u_{\min}),\;\; \frac{1}{4}\right],\\
+  N \le 0:\quad & G(z) \in \left[\frac{w\pi - \pi/2}{2\pi},\;\; \frac{w\pi - \pi/2}{2\pi} + \frac{A(z_*-z)_+}{2\pi}(\pi - \arccos(u_{\max}))\right].
+\end{align*}
+Intersecting this closed-form enclosure with a $6$-panel positive-integrand Riemann enclosure yields tight, non-canceling interval bounds everywhere.
+
+Integrating $H_p(d,s;r,R) = \int_L^U \sigma_1(dz,sz)\,dz$ by parts (applying Fubini along each ray $\omega \in S^2$, where each convex piece occupies a single interval in $z = 1/\rho$) yields the exact identity
+\begin{align*}
+  H_p(d,s;r,R) &\equiv \frac{1}{r}\sigma_r(d,s) - \frac{1}{R}\sigma_R(d,s) \\
+               &\quad + J_{\mathrm{in},1}(d,s;r,R) + J_{\mathrm{in},2}(d,s;r,R) - J_{\mathrm{out}}(d,s;r,R),
+\end{align*}
+where $J(a,b,\sgn;r,R) := \frac{A}{2\pi}\int_L^U z\,\mathbf{1}_{Az<1}\arccos(\clip(u(z)))\,dz = K(A,b,\sgn;U) - K(A,b,\sgn;L)$ has exact antiderivative
+\[
+  K(A,b,\sgn;z) = \begin{cases}
+    \dfrac{w^2-1}{4\pi A}\arccos(u(z)) - \dfrac{N}{4\pi A\sqrt{h^2}}\arcsin\!\Bigl(\sqrt{\frac{h^2}{8}}\,z\Bigr), & q < 8,\; Az < 1,\\[8pt]
+    -\dfrac{N}{8A\sqrt{h^2}}, & \text{otherwise},\; N \ge 0,\\[8pt]
+    \dfrac{1}{A}\!\left(\dfrac{w^2-1}{4} - \dfrac{N}{8\sqrt{h^2}}\right), & \text{otherwise},\; N < 0.
+  \end{cases}
+\]
+For tiny $A < 10^{-3}$ (far from $Az = 1$ on all shells), both verifiers use an explicit $8$-panel positive-integrand Riemann enclosure of $J$ covering all three numerator sign regimes ($N \ge 0$, $N \le 0$, and $0 \in N$) to eliminate $1/A$ cancellation. Note that whenever the closed-form $K$ branch is entered ($A \ge 10^{-3}$), $h^2 = 8A^2 + N^2 \ge 8 \times 10^{-6} > 0$ unconditionally, so the nonpositive-$h^2$-lower-bound branch (which assigns the placeholder value $c_0 = 0$ rather than a $[-1/8, 1/8]$ enclosure in the frozen RC4 sources) is mathematically unreachable on all valid inputs. By the global coordinatewise Lipschitz continuity of $\sigma_1$ proved in Section~\ref{sec:primitives}, differentiating under the integral gives $\partial_d H_p = \int_L^U z\,\partial_a\sigma_1(dz,sz)\,dz$ and $\partial_s H_p = \int_L^U z\,\partial_b\sigma_1(dz,sz)\,dz$, enclosed on any box by $8$ exact panels weighted by $\frac{1}{2}(z_{k+1}^2 - z_k^2)$.
+
+\subsection{Ray-Transition Transportation Dual (\texorpdfstring{\texttt{E3}}{E3}) and Conservation Cuts (\texorpdfstring{\texttt{A1}/\texttt{A2}}{A1/A2})}\label{sec:e3}
+
+\begin{theorem}[Multi-Piece Ray-Transition Transportation Dual \texttt{E3}]\label{thm:e3}
+Along each ray $\omega \in S^2 \setminus T$, order all crossings of pieces in $[L,U]$ (decreasing in $z = 1/\rho$, allowing zero-length transitions on face-to-face contact rays so flow balance is exact; grazing rays form a null set). Let $u_0 \le 0$, $v_0 \le 0$ and $(u_g, v_{1,g}, v_{2,g}) \in \Q^3$ be rational potentials, and when $m = 3$ set
+\[
+  u_{\unc} := -\max\!\left(0,\, v_0,\, \max_g v_{1,g},\, \max_g v_{2,g}\right) \le 0,
+  \qquad
+  v_{\unc} := -\max\!\left(0,\, u_0,\, \max_g u_g\right) \le 0.
+\]
+Require $u_j + v_i \le 0$ on every active counted distinct-piece link whose offset intervals overlap, and let $\mathrm{pen}$ denote the sum of $\frac{(u_j + v_i)_+^2}{4 c_{\mathrm{lb}}}$ over all active boundary-to-face links ($c_{\mathrm{lb}} = 1/a_{\max}$) and all disjoint-interval counted distinct-piece links ($c_{\mathrm{lb}} = \inf |a_j^{-1} - a_i^{-1}| > 0$, counted with multiplicity $n_g$ for boundary links, $n_g n_h$ for $g \ne h$, and $n_g(n_g-1)$ for ordered distinct pairs within $g$). Then
+\begin{align*}
+  &\sum_g \sum_{p \in g} \Bigl(H_p - u_0 \sigma_r(p) - v_0 \sigma_R(p) + u_g M_{\mathrm{out}}(p) + v_{1,g} M_{\mathrm{in},1}(p) + v_{2,g} M_{\mathrm{in},2}(p)\Bigr)\\
+  &\quad + \sum_{q \in \unc} \Bigl(H_q - u_0 \sigma_r(q) - v_0 \sigma_R(q) + u_{\unc} M_{\mathrm{out}}(q) + v_{\unc} M_{\mathrm{in}}(q)\Bigr)\\
+  &\quad \le\; F(U - L - u_0 - v_0) + \mathrm{pen}.
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+Match every start of an empty (possibly zero-length) interval on $[L,U]$ (the inner boundary $0$ at $z = U$, or an exit face $j$ of a piece) to its end (the outer boundary $0$ at $z = L$, or an entry face $i$ of a distinct piece; same-piece links are impossible by convexity, and the owner dihedral wedge never exits). Let $p_{ji} \ge 0$ be the $\nu$-measure of rays taking link $j \to i$.
+
+For any vector $v \ne 0$, $v \cdot \omega$ has uniform density $1/(2|v|)$ on $[-|v|,|v|]$ under $\nu$; among subsets $E \subset \{v \cdot \omega \ge 0\}$ of measure $\nu(E) = b$, the minimum first moment is attained on $\{0 \le v \cdot \omega \le 2|v|b\}$, giving $\int_E v \cdot \omega\,d\nu \ge |v|b^2$ (trivially valid also for $v = 0$). Applying this to each link type:
+\begin{itemize}
+  \item \emph{Piece-to-piece ($j \to i$, distinct pieces):} Exit face $j$ (unit direction $m_j := -n_{2,j}$, offset $a_j = s_j > 0$, $z_j = (m_j \cdot \omega)/a_j$) to entry face $i$ (unit inward normal $n_i$, offset $a_i > 0$, $z_i = (n_i \cdot \omega)/a_i$) has gap $z_j - z_i = (m_j/a_j - n_i/a_i)\cdot\omega \ge 0$ with $|m_j/a_j - n_i/a_i| \ge |a_j^{-1} - a_i^{-1}| =: c_{ji}$, contributing $\ge c_{ji} p_{ji}^2$. (An entry face~$1$ with $d_{\min} \ge R$ lies outside $B(0,R)$ and has $M_{\mathrm{in},1} = 0$, $p_{ji} = 0$.)
+  \item \emph{Boundary-to-face ($0 \to i$ or $j \to 0$):} Gaps $U - (n_i \cdot \omega)/a_i \ge 0$ and $(m_j \cdot \omega)/a_j - L \ge 0$ are translated uniform variables of densities $a_i/2$ and $a_j/2$, contributing $\ge (1/a_{i,\max}) p_{0i}^2$ and $\ge (1/a_{j,\max}) p_{j0}^2$.
+  \item \emph{Boundary-to-boundary ($0 \to 0$):} Exact contribution $(U - L) p_{00}$, where $u_0 + v_0 \le 0 \le U - L$.
+\end{itemize}
+By construction, every link touching an uncounted piece has $u_j + v_i \le 0$ (zero penalty), and every overlapping counted pair has $u_j + v_i \le 0$. For all remaining active links ($c_{\mathrm{lb}} > 0$), completing the square gives $(u_j + v_i) p_{ji} - c_{ji} p_{ji}^2 \le \frac{(u_j + v_i)_+^2}{4c_{\mathrm{lb}}}$. Summing over all links and using flow conservation at every face and boundary gives
+\begin{align*}
+  H_{r,R} &\ge u_0 E_r + v_0 E_R + \sum_g \sum_{p \in g} \bigl(u_g M_{\mathrm{out}}(p) + v_{1,g} M_{\mathrm{in},1}(p) + v_{2,g} M_{\mathrm{in},2}(p)\bigr)\\
+          &\quad + \sum_{q \in \unc} \bigl(u_{\unc} M_{\mathrm{out}}(q) + v_{\unc} M_{\mathrm{in}}(q)\bigr) - \mathrm{pen}.
+\end{align*}
+Substituting $E_r = F - \sum\sigma_r$, $E_R = F - \sum\sigma_R$, and $H_{r,R} = F(U-L) - \sum H_p$ yields the claimed inequality.
+\end{proof}
+
+\paragraph{Single-piece conservation cuts \texttt{A1} (\texttt{ctype = 0}) and \texttt{A2} (\texttt{ctype = 1}).}
+For a single tracked piece $p_0$ ($n_{g_0} = 1$), every ray exiting $p_0$ in $(r,R)$ must either stay empty until $R$ (contributing to $E_R$) or enter a distinct piece $p \ne p_0$ (contributing to $\sum_{p \ne p_0} M_{\mathrm{in}}(p)$); substituting $E_R = F - \sum_p \sigma_R(p)$ gives \texttt{A1}:
+\[
+  \sum_p \sigma_R(p) + M_{\mathrm{out}}(p_0) - \sum_{p \ne p_0} M_{\mathrm{in}}(p) \le F.
+\]
+Reversing the ray direction gives \texttt{A2}:
+\[
+  \sum_p \sigma_r(p) + M_{\mathrm{in}}(p_0) - \sum_{p \ne p_0} M_{\mathrm{out}}(p) \le F.
+\]
+For every uncounted piece $q$, exact ray-flow conservation in the shell gives $\sigma_R(q) - M_{\mathrm{in}}(q) = \sigma_r(q) - M_{\mathrm{out}}(q)$, justifying the common uncounted term in both \texttt{A1} and \texttt{A2}.
+
+\section{Exact Linear Pairwise Separation Cuts (\texorpdfstring{\texttt{P1}, \texttt{P2}, \texttt{P2\_same}}{P1, P2, P2\_same})}\label{sec:pcuts}
+
+By Lemma~\ref{lem:pair-sep} ($\min(s_i, s_j) \le \sqrt{3}(d_i + d_j)$ for $i \ne j$), any dual leaf may attach a nonnegative multiplier $\gamma_p \ge 0$ to three families of valid linear inequalities for arbitrary group multiplicities:
+\begin{itemize}
+  \item \textbf{\texttt{P1} (\texttt{ptype = 0}, distinct groups $a \ne b$ with $u_b \ge v_a$, $n_a, n_b \ge 1$):} Since $s_i \le v_a \le u_b \le s_j$ for all $i \in a, j \in b$, summing $s_i \le \sqrt{3}(d_i + d_j)$ over $(i,j) \in a \times b$ gives
+  \[
+    n_b \sum_{i \in a} (\sqrt{3}\,d_i - s_i) + n_a \sum_{j \in b} \sqrt{3}\,d_j \ge 0 \qquad (\mathrm{RHS} = 0).
+  \]
+  \item \textbf{\texttt{P2} (\texttt{ptype = 1}, distinct groups $a \ne b$ with $u_m := \min(u_a, u_b) > 0$, $n_a, n_b \ge 1$):} Summing $\sqrt{3}(d_i + d_j) \ge u_m$ over $(i,j) \in a \times b$ gives
+  \[
+    n_b \sum_{i \in a} \sqrt{3}\,d_i + n_a \sum_{j \in b} \sqrt{3}\,d_j \ge n_a n_b u_m.
+  \]
+  \item \textbf{\texttt{P2\_same} (\texttt{ptype = 2}, single group $a$ with $n_a \ge 2$ and $u_a > 0$):} Summing $\sqrt{3}(d_i + d_{i+1}) \ge u_a$ cyclically around the $n_a$ pieces in $a$ gives
+  \[
+    \sum_{i \in a} 2\sqrt{3}\,d_i \ge n_a u_a.
+  \]
+\end{itemize}
+
+\section{Dual Certificate Structure, Derivative-Corner Enclosure, and Arithmetic Architecture}\label{sec:dual}
+
+Each case file \texttt{cert\_v1/nodes/\allowbreak case\_\{n0\}\_\{n1\}\_\{m\}.json} conforms to a \textbf{canonical ASCII RFC~8259 JSON certificate grammar} enforced identically by Python (\texttt{load\_canonical\_\allowbreak ascii\_json}), Clang~21, and GCC~15.2.0: printable ASCII plus tab, CR, and LF only, zero backslash escapes, no non-ASCII bytes, strict integer syntax (no leading zeros, no floats/booleans/nulls in numeric fields), no duplicate object keys, no trailing bytes, and top-level keys restricted to required \texttt{\{"case", "nodes"\}} plus optional non-trusted \texttt{"stats"}. Each file encodes a preorder tree of nodes: \texttt{E} (empty after exact rational reduction), \texttt{I} (disk/sphere infeasible), \texttt{S} (exact rational split partitioning $n$ pieces across all $n+1$ assignments $(n-h, h)$), and \texttt{L} (dual leaf).
+
+\subsection{Implication \texorpdfstring{\texttt{L1--L4} $\implies$}{L1--L4 =>} Local Theorem}\label{sec:l1l4}
+
+On a leaf \texttt{L} with disk weights $\{w_t\}_{t \in \mathcal{T}}$, sphere multipliers $\{\mu_\rho\}_{\rho \in \mathcal{R}}$, ray-transition cuts $\{(\lambda_c,\dots)\}$, pairwise cuts $\{(\gamma_p,\dots)\}$, and group caps $\{c_g\}$, define for each counted group $g$ (and for uncounted pieces $\unc$ when $m = 3$):
+\begin{align*}
+  \phi_g(d,s) &:= \sum_t w_t F_{\mathrm{disk}}(t,d,s) - \sum_\rho \mu_\rho^{\mathrm{eff}}(g)\sigma_\rho(d,s) - \sum_s h_s^{\mathrm{eff}} H_p(d,s;r_s,R_s)\\
+              &\quad + \mathrm{lin}_{d,g}\,d + \mathrm{lin}_{s,g}\,s + \mathrm{mass}_g(d,s),
+\end{align*}
+where $\mu^{\mathrm{eff}}$, $h^{\mathrm{eff}}$, and $\mathrm{mass}_g$ collect the exact piece-level coefficients from all $\mu_\rho$ and all \texttt{A1}/\texttt{A2}/\texttt{E3} cuts (so $\sum_p \mathrm{RT}_c(p) \le \mathrm{RHS}_c$), and $\mathrm{lin}_{d,g}, \mathrm{lin}_{s,g}$ collect the exact linear coefficients from all \texttt{P1}/\texttt{P2}/\texttt{P2\_same} cuts (so $\sum_p \mathrm{Lin}_p \ge \mathrm{RHS}_p$).
+
+Since $D(t) \ge 0$ and $w_t \le W_t$ with unique radii $t$ ($W_t = 0$ for auxiliary radii, condition \texttt{L1}), we have $\sum_{i=1}^6 W_i D(t_i) \ge \sum_t w_t D(t) = F\sum_t w_t t^2 - \sum_p \sum_t w_t F_{\mathrm{disk}}(t,d_p,s_p)$. Adding the valid nonpositive terms $\mu_\rho(\sum_p \sigma_\rho(p) - F) \le 0$, $\lambda_c(\sum_p \mathrm{RT}_c(p) - \mathrm{RHS}_c) \le 0$, and $\gamma_p(\mathrm{RHS}_p - \sum_p \mathrm{Lin}_p) \le 0$ (\texttt{L1}, with all cut preconditions verified unconditionally even when $\lambda_c = 0$ or $\gamma_p = 0$) gives
+\begin{align*}
+  \sum_{i=1}^6 W_i D(t_i)
+  &\ge \underbrace{F\!\left(\sum_t w_t t^2 - \sum_\rho \mu_\rho\right) - \sum_c \lambda_c \mathrm{RHS}_c + \sum_p \gamma_p \mathrm{RHS}_p}_{\ge\, 1 + \sum_g n_g c_g \;\text{by \texttt{L2}}}\\
+  &\quad - \sum_g \sum_{i \in g} \underbrace{\phi_g(d_i,s_i)}_{\le\, c_g \;\text{by \texttt{L3}}}
+         - \sum_{q \in \unc} \underbrace{\phi_{\unc}(d_q,s_q)}_{\le\, 0 \;\text{by \texttt{L4}}}
+  \;\ge\; 1.
+\end{align*}
+
+\paragraph{Uncounted subset pruning (\texttt{L4}, $m = 3$).}
+Every uncounted piece $q \in Z_2$ lies in $[d_{\min}, 0.90] \times [-0.90, 1.0]$ with $d_{\min} = 0.206691396302 < 0.358/\sqrt{3}$. During subdivision (budget \texttt{max\_sub\_l4 = 3000} in both engines), \texttt{L4} prunes sub-boxes violating necessary conditions for a single uncounted piece alongside the counted groups: $u \ge -y$, pairwise separation caps ($v \le \mathrm{SQ3\_HI}(y + y_g)$ whenever $u_g > \mathrm{SQ3\_HI}(y + y_g)$), zone distance intersection $\dist(d_q, s_q) \in [0.358, 0.90)$, spherical trace feasibility ($\sum_g n_g \sigma_\rho^{\mathrm{lo}}(g) + \sigma_\rho^{\mathrm{lo}}(q) \le F$, with $\sigma_\rho^{\mathrm{lo}}(q) \ge a_*(0.90/\rho)$ for $\rho > 0.90$ by Lemma~\ref{lem:min-trace}), and disk feasibility ($\sum_g n_g F_{\mathrm{disk}}^{\mathrm{lo}}(t,g) + F_{\mathrm{disk}}^{\mathrm{lo}}(t,q) \le F t^2$). Every surviving feasible sub-box is certified to satisfy $\phi_{\unc}(d,s) \le 0$, so any number of feasible uncounted pieces contributes $\le 0$.
+
+\begin{lemma}[Derivative-Corner Enclosure]\label{lem:deriv-corner}
+Let $f : [a,b] \to \R$ be absolutely continuous with $f'(x) \in [m, M]$ a.e.\ on $[a,b]$ ($h := b - a \ge 0$). If $m \ge 0$ then $\max_{[a,b]} f = f(b)$; if $M \le 0$ then $\max_{[a,b]} f = f(a)$; and if $m < 0 < M$ then for every $x = a + \tau h$ ($\tau \in [0,1]$),
+\begin{align*}
+  f(x) &\le \min\bigl\{f(a) + M\tau h,\; f(b) - m(1-\tau)h\bigr\}\\
+       &\le (1-\tau)f(a) + \tau f(b) + (M-m)\tau(1-\tau)h
+       \le \max(f(a), f(b)) + \frac{(M-m)h}{4}.
+\end{align*}
+\end{lemma}
+
+Applying Lemma~\ref{lem:deriv-corner} successively in $d$ and $s$ on any sub-box $[x,y] \times [u,v]$ (splitting at $s = 0$ whenever $h^{\mathrm{eff}} \ne 0$ for sharpness; global coordinatewise Lipschitz continuity of $F_{\mathrm{disk}}, \sigma_\rho, H_p$ was proved in Section~\ref{sec:primitives}) yields \texttt{phi\_smooth\_ub}, and adding the exact interval upper bound \texttt{mass\_ub} of the crossing-mass terms certifies $\max_{[x,y]\times[u,v]} \phi_g \le c_g$ (\texttt{L3}) and $\phi_{\unc} \le 0$ (\texttt{L4}).
+
+\subsection{Fail-Closed Zero-\texorpdfstring{\texttt{libm}}{libm}-Trigonometric \texorpdfstring{\texttt{FE\_UPWARD}}{FE\_UPWARD} Arithmetic}\label{sec:feup}
+
+Our standalone C++17 verifier (\texttt{verify\_cpp\_feup.cpp} and \texttt{feup\_core.hpp}) runs under IEEE-754 binary64 upward rounding (\texttt{FE\_UPWARD}), compiled with flags \texttt{-O2 -std=c++17 -pthread -frounding-math -ffp-contract=off} ($0$ FMA instructions verified via \texttt{objdump -d} and $0$ imported \texttt{acos}/\texttt{asin} symbols verified via \texttt{nm -u}):
+\begin{itemize}
+  \item \emph{Exact rational parsing and outward intervals:} All JSON rationals, splits, zone distances, and box reductions use exact arbitrary-precision \texttt{BigInt} rationals (\texttt{Iv::from\_rat} checks exponent scaling in $[-900, 900]$). Each interval $[l,h]$ is stored as $\{-l, h\}$ so both endpoints round strictly outward under \texttt{FE\_UPWARD}.
+  \item \emph{Fail-closed nonfinite/exception contract:} The guard \texttt{ensure\_fe\_\allowbreak upward()} runtime-proves both \texttt{FE\_UPWARD} rounding and hardware sticky exception latching (\texttt{FE\_OVERFLOW} via $10^{308}\cdot 10^{308}$, \texttt{FE\_INVALID} via $0\cdot\infty$, \texttt{FE\_DIVBYZERO} via $1/0$) on startup and on every worker thread. Every \texttt{Iv::from\_rat}, \texttt{inv\_pos}, \texttt{sqrt\_iv}, and leaf/box/global boundary checks \texttt{is\_valid()} ($\operatorname{isfinite}(mlo) \land \operatorname{isfinite}(hi) \land -mlo \le hi$), and \texttt{phi\_smooth\_ub} propagates NaNs via \texttt{fmax\_nan}. The sticky flags \texttt{FE\_INVALID}, \texttt{FE\_OVERFLOW}, and \texttt{FE\_DIVBYZERO} are cleared before global verification, each case, and each leaf, and strictly checked to be zero after global verification, after every leaf, and after every case (while every worker thread exit and \texttt{main()} exit enforce \texttt{std::fegetround() == FE\_UPWARD}; \texttt{I}-node inputs are bounded exact rationals whose comparisons reject NaN conservatively).
+  \item \emph{Zero \texttt{libm} transcendental trust:} \texttt{sqrt\_iv} certifies both $r_{\mathrm{lo}}^2 \le l_{\mathrm{in}}$ and $r_{\mathrm{hi}}^2 \ge h_{\mathrm{in}}$ strictly by \texttt{FE\_UPWARD} squaring (\texttt{std::sqrt} is only an untrusted initial guess). The helper \texttt{asin\_small\_\allowbreak point\_iv} on $[0, 0.6]$ evaluates the positive-term $24$-term Maclaurin series $\sum_{n=0}^{23} c_n x^{2n+1}$ in \texttt{Iv} and adds the exact geometric tail $c_{24} x^{49}/(1-x^2)$ (valid since $c_{n+1}/c_n = \frac{(2n+1)^2}{(2n+2)(2n+3)} < 1$); for $x \in (0.5, 1]$, exact half-angle reduction $\arccos(x) = 2\arcsin(\sqrt{(1-x)/2})$ maps into $[0,0.5] < 0.6$. At startup, \texttt{verify\_proven\_\allowbreak constants()} proves $\pi$ via Machin's alternating series $16\arctan(1/5) - 4\arctan(1/239)$ ($12$ and $4$ terms) and certifies $2\pi$, $\pi/2$, $\sqrt{3}$, $\sqrt{8}$, $\theta = \arccos(1/3)$, $\alpha$, and $F = 1-\alpha$ from \texttt{FE\_UPWARD} arithmetic and \texttt{acos\_clip}.
+  \item \emph{Exact decimal output:} Printed global bounds ($C_* \le 2766.967269100$, $I \ge 0.003116719771$, empty-space bound $\ge 3.0025953993 \times 10^{-5}$) are formatted from exact \texttt{frexp} mantissas by \texttt{BigInt} scaling, eliminating \texttt{printf} rounding under \texttt{FE\_UPWARD}.
+\end{itemize}
+
+\section{Cold Certification Receipts, Cross-Validation, and Trust Boundaries}\label{sec:receipts}
+
+All certificate files, source code, and replay logs are frozen inside the manifest-bound directory \texttt{cert\_v1/} ($146/146$ entries verified by \texttt{shasum -a 256 -c cert\_v1/SHA256SUMS}, $0$ mismatches). Table~\ref{tab:census} summarizes the complete $132$-case certificate ($559\text{ MB}$ uncompressed JSON across \texttt{cert\_v1/nodes/case\_*.json}; $102\text{ MB}$ compressed in the release verification archive).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Certificate Metric & Verified Value \\
+\midrule
+Root cases covered & $132/132$ ($108$ sphere-feasible $+$ $24$ infeasible) \\
+Total dual leaves (\texttt{L}) & $1{,}740{,}929$ \\
+Leaves using ray-transition cuts (\texttt{E3}/\texttt{A1}/\texttt{A2}) & $924{,}439$ ($1{,}129{,}278$ \texttt{E3} $+$ $39{,}599$ \texttt{A1} $+$ $34{,}563$ \texttt{A2} cut records) \\
+Leaves using pairwise cuts (\texttt{P1}/\texttt{P2}/\texttt{P2\_same}) & $610{,}397$ ($566{,}042$ \texttt{P1} $+$ $38{,}559$ \texttt{P2} $+$ $5{,}796$ \texttt{P2\_same} cut records) \\
+Infeasible nodes (\texttt{I}) & $40{,}727$ \\
+Empty-after-reduction nodes (\texttt{E}) & $60{,}317$ \\
+Exact rational splits (\texttt{S}) & $1{,}830{,}965$ \\
+Largest single case & $(3,1,1)$ --- $1{,}375{,}266$ leaves ($447\text{ MB}$) \\
+Smallest exact \texttt{L2} budget slack & $\approx 6.7194787 \times 10^{-6}$ (record $35{,}586$ of \texttt{case\_2\_2\_0.json}) \\
+\bottomrule
+\end{tabular}
+\caption{Complete $132$-case certificate census (\texttt{cert\_v1/nodes/case\_*.json}).}
+\label{tab:census}
+\end{table}
+
+\paragraph{Verification suite and explicit trust-boundary disclosure.}
+\begin{enumerate}
+  \item \textbf{Zero-float exact rational global verification:}
+  Executed by \texttt{verify\_global\_exact.py} and recorded in \texttt{replay\_global\_\allowbreak exact\_rc4.log}. It certifies $25{,}421$ vertex-charging boxes, multiplicity box counts $10, 17, 35, 40, 29, 13$, $C_* \le 2766.967269102$ at the worst profile $(2,2,5,5,5,5,5,5,5,5)$, exact rational $I_{\mathrm{global}} = 760917913/244140625000 \ge 0.003116719771$, $\beta \ge 3.0026855578 \times 10^{-5}$, and empty-space fraction $\ge 3.0025953993 \times 10^{-5} > 3/100000$.
+  \item \textbf{Complete $132/132$ Cold Replay~A --- Apple Clang~21 (\texttt{replay\_clang21\_\allowbreak rc4.log}):}
+  Compiled from \texttt{verify\_cpp\_\allowbreak feup.cpp} into \texttt{verify\_cpp\_\allowbreak feup\_clang} using
+  \begin{center}
+  \small\texttt{clang++ -O2 -std=c++17 -pthread -frounding-math -ffp-contract=off}
+  \end{center}
+  ($0$ \texttt{acos}/\texttt{asin} imports via \texttt{nm -u}, $0$ FMA via \texttt{objdump -d}, Apple Silicon \texttt{arm64}, $7$ threads). Global \texttt{PASS} ($C_* \le 2766.967269100$, $I \ge 0.003116719771$, $\text{empty} \ge 3.0025953993 \times 10^{-5}$) plus \textbf{$132/132$ cases PASS} in $8619.20\text{ s}$ ($1{,}740{,}929$ leaves, $924{,}439$ RT, $610{,}397$ P-cuts, $40{,}727$ infeasible, $60{,}317$ empty, $1{,}830{,}965$ splits).
+  \item \textbf{Complete $132/132$ Cold Replay~B --- Homebrew GCC~15.2.0 (\texttt{replay\_gcc15\_\allowbreak rc4.log}):}
+  Compiled from \texttt{verify\_cpp\_\allowbreak feup.cpp} into \texttt{verify\_cpp\_\allowbreak feup\_gcc15} using
+  \begin{center}
+  \small\texttt{g++-15 -O2 -std=c++17 -pthread -frounding-math -ffp-contract=off -static-libstdc++ -static-libgcc}
+  \end{center}
+  ($0$ \texttt{acos}/\texttt{asin} imports, $0$ FMA in object disassembly, Apple Silicon \texttt{arm64}, $7$ threads). Global \texttt{PASS} plus \textbf{$132/132$ cases PASS} in $8994.41\text{ s}$, with bit-for-bit identical node counts across all $132$ cases.
+  \item \textbf{Independent Python + \texttt{python-flint} Arb cross-validation (\texttt{verify\_arb\_\allowbreak full.py}, \texttt{exact\_arb.py}, \texttt{audit\_arb128\_\allowbreak stratified.py}):}
+  \begin{itemize}
+    \item \emph{All $122/122$ small cases ($\le 1{,}000$ leaves, \texttt{replay\_arb\_\allowbreak 122\_rc4.log}):} $2{,}354$ leaves ($117$ RT, $623$ P-cuts, $52$ infeasible, $95$ empty, $1{,}819$ splits, $1{,}214{,}188$ sub-boxes) verified $100\%$ at \emph{both} $80$-bit ($2934.4\text{ s}$) and $128$-bit ($2794.9\text{ s}$) Arb precision (reproducible via the companion driver \texttt{scripts/run\_arb\_122.py} shipped alongside \texttt{cert\_v1/}).
+    \item \emph{All $7/7$ large cases ($> 10{,}000$ leaves, log \texttt{replay\_arb128\_\allowbreak systematic\_rc4.log}, $1371.8\text{ s}$):} Using the fail-closed script \texttt{audit\_arb128\_\allowbreak stratified.py} (safe even under \texttt{python -O}), this run replays $100\%$ of the exact-rational preorder tree, splits, \texttt{E} nodes, and \texttt{I} nodes ($1{,}724{,}642$ leaves, $1{,}813{,}699$ splits, $40{,}479$ infeasible, $58{,}162$ empty) and verifies full dual LP leaf inequalities at $128$-bit Arb precision on a deterministic systematic sample of $839$ leaves ($256$ RT, $254$ \texttt{E3}, $442$ P-cuts, $359{,}088$ sub-boxes; first $10$, last $10$, and every $\max(1, \lfloor N/100\rfloor)$-th leaf): $100\%$ PASS. Unsampled leaf payloads in those $7$ cases are verified exhaustively by the dual-compiler C++17 \texttt{FE\_UPWARD} runs.
+    \item \emph{Scope disclosure:} Across both Arb sweeps, $3{,}193$ of $1{,}740{,}929$ leaves ($\approx 0.18\%$) are checked in Arb, while the three intermediate-size cases $(3,0,1)$ ($7{,}893$ leaves), $(1,1,3)$ ($4{,}155$ leaves), and $(2,1,2)$ ($1{,}885$ leaves; $13{,}933$ leaves combined) lie outside both Arb sweeps. Complete $132/132$-case ($1{,}740{,}929$-leaf) certification therefore rests on the single standalone zero-\texttt{libm}-trig C++17 \texttt{FE\_UPWARD} codebase compiled independently under both Apple Clang~21 and Homebrew GCC~15.2.0 (under standard IEEE-754 binary64 gradual underflow and \texttt{FE\_UPWARD} hardware semantics).
+  \end{itemize}
+  \item \textbf{Adversarial negative controls and schema-parity suite (\texttt{negative\_\allowbreak controls.py}, \texttt{replay\_neg\_\allowbreak controls\_rc4.log}):}
+  \textbf{$29/29$ cleanly rejected}, consisting of \textbf{$28$ three-way controls} rejected identically by Python-Arb, Clang~21 \texttt{FE\_UPWARD}, and GCC~15.2.0 \texttt{FE\_UPWARD} (exit code $1$, zero signals/crashes) \textbf{plus $1$ Python-only fail-closed \texttt{-O} audit control} (Test~28, verifying that \texttt{python3 -O} on \texttt{audit\_arb128\_\allowbreak stratified.py} rejects a corrupted infeasible node). The suite includes positive split-tree baselines paired with \texttt{L3}-only non-unit \texttt{P2} ($n_a=2,n_b=1$ forward and reversed) and \texttt{P1} ($n_a=2,n_b=1$) rejections, a large-magnitude binary64 overflow / $0\cdot\infty$ NaN regression test on \texttt{case\_5\_0\_0} (positive baseline $u_g = -2^{800}$ accepted; corrupted $u_g = -2^{880}$ rejected by all three verifiers), and $7$ canonical ASCII JSON and zero-multiplier schema-parity tests.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+File in \texttt{cert\_v1/} & SHA-256 Digest (\texttt{cert\_v1/SHA256SUMS}, $146/146$ verified) \\
+\midrule
+\texttt{verify\_global\_exact.py} & \texttt{c38e3c01fdff4c4cd426274adac673c1693b3598b84570cec3b0804e269b8d1a} \\
+\texttt{exact\_arb.py} & \texttt{ccd77460f2a5830195686daa13ba02c56f635356031e3865879ae6d554147d1e} \\
+\texttt{verify\_arb\_full.py} & \texttt{e86b69b725934759406769b5ca7bab41a944394771829b47eb59dc692c79786f} \\
+\texttt{feup\_core.hpp} & \texttt{ce22c55d8f2872f6fe32db9835c83d9b5d15fbf8f4ba0318b6b11df46cf2c9d5} \\
+\texttt{verify\_cpp\_feup.cpp} & \texttt{f4762085d3b2f541c5e9f4d277127a08176c8f47e6f5dd576bf01209e3069f97} \\
+\texttt{negative\_controls.py} & \texttt{fcb452dbe0b3311073ad9c11e173506c9bcd98e2fbe71ded1e5db00617544387} \\
+\texttt{audit\_arb128\_stratified.py} & \texttt{6aaa809e022c0481100544b53b8de563d709f27fbe8dee5afa435c5cad4b7949} \\
+\texttt{proof\_102a\_rc4.md} & \texttt{0400cf1ada590b930cdf694fbcd0e3250d029a402b81249ce433c9f2a82c88d0} \\
+\texttt{replay\_global\_exact\_rc4.log} & \texttt{78856eff372f892d15fb9cbe6bc92b2570f99146a8bc965d5ea5b514cb4afaab} \\
+\texttt{replay\_clang21\_rc4.log} & \texttt{0c4ed9bbea6fe964f48e6ae6435207c9a54e8460d8dcf7cc84a13ebd86154332} \\
+\texttt{replay\_gcc15\_rc4.log} & \texttt{c5407c57218fc420e48aaf27fcb4c76ea5c76da36cf6e7d5b04a09be571cce99} \\
+\texttt{replay\_arb\_122\_rc4.log} & \texttt{73d9c4d85cc4b1546f2e29e8338c7fa2e64e013cd15577611ea0fb938b435137} \\
+\texttt{replay\_arb128\_systematic\_rc4.log} & \texttt{376cf283a34f4af0b6853c157470e620be37c0e46ecc22727f5cd028a2da8723} \\
+\texttt{replay\_neg\_controls\_rc4.log} & \texttt{debc9601468b4b8b80899afa7ae225e65d8a780d457feceaf19eed68020c54f5} \\
+\texttt{nodes/case\_*.json} ($132$ files) & All $132$ hashes recorded in \texttt{cert\_v1/SHA256SUMS} ($146/146$ OK) \\
+\bottomrule
+\end{tabular}
+\caption{Frozen RC4 SHA-256 manifest digests in \texttt{cert\_v1/SHA256SUMS}.}
+\label{tab:hashes}
+\end{table}
+
+\paragraph{Artifact Availability, AI-Assistance Disclosure, and Licensing.}
+The complete source verifiers, replay logs, manifest, and release verification archive (\texttt{tetrahedra\_102a\_\allowbreak v1\_0\_0\_\allowbreak verification.zip}, containing all $146/146$ frozen \texttt{cert\_v1/} files) are publicly archived at \url{https://github.com/joangorting/ainders-tetrahedra-packing-102a} (Release \texttt{v1.0.0}) and mirrored permanently on Zenodo.
+
+This research was directed and verified by Anders Houlberg (Ainders Math Lab, ORCID \href{https://orcid.org/0009-0001-5943-3957}{0009-0001-5943-3957}) with AI assistance from OpenAI Codex, Anthropic Claude, and Google Gemini workflows across mathematical exploration, dual-cut formulation, certificate generation, C++17 \texttt{FE\_UPWARD} and Python/Arb verifier engineering, blind pre-release auditing, and manuscript preparation. All mathematical claims, verification scope disclosures, and release artifacts were reviewed before deposit; the computational certificate was machine-verified within the scope disclosed above, and the author takes full responsibility for this work.
+
+All source code, scripts, and certificate data are released under the MIT License; manuscript text and tables are licensed under CC~BY~4.0.
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{BG2026-102a}
+R.~Blanco G\'omez,
+\emph{An upper bound of $99999/100000$ for the density of packings of congruent regular tetrahedra},
+preprint and certificate archive (20 December 2026),
+\href{https://doi.org/10.5281/zenodo.25457983}{doi:10.5281/zenodo.25457983}.
+
+\bibitem{Chen2008}
+E.~R. Chen,
+\emph{A dense packing of regular tetrahedra},
+Discrete Comput.\ Geom.\ \textbf{40} (2008), 214--240.
+
+\bibitem{CEG2010}
+E.~R. Chen, M.~Engel, and S.~C. Glotzer,
+\emph{Dense crystalline dimer packings of regular tetrahedra},
+Discrete Comput.\ Geom.\ \textbf{44} (2010), 253--280.
+
+\bibitem{Cor2026-102a}
+T.~Correia,
+\emph{An edge-integral upper bound of $499999/500000$ for congruent packings of regular tetrahedra},
+preprint and certificate archive (16 December 2026),
+\href{https://doi.org/10.5281/zenodo.25282260}{doi:10.5281/zenodo.25282260}.
+
+\bibitem{DGOV2017}
+M.~Dostert, C.~Guzm\'an, F.~M. de Oliveira Filho, and F.~Vallentin,
+\emph{New upper bounds for the density of translative packings of three-dimensional convex bodies with tetrahedral symmetry},
+Discrete Comput.\ Geom.\ \textbf{58} (2017), 449--481.
+
+\bibitem{GEK2011}
+S.~Gravel, V.~Elser, and Y.~Kallus,
+\emph{Upper bound on the packing density of regular tetrahedra and octahedra},
+Discrete Comput.\ Geom.\ \textbf{46} (2011), 799--818.
+
+\bibitem{Hil1900}
+D.~Hilbert,
+\emph{Mathematische Probleme},
+Nachr.\ K\"onigl.\ Ges.\ Wiss.\ G\"ottingen (1900), 253--297.
+
+\bibitem{KEG2010}
+Y.~Kallus, V.~Elser, and S.~Gravel,
+\emph{Dense periodic packings of tetrahedra with small repeating units},
+Discrete Comput.\ Geom.\ \textbf{44} (2010), 245--252.
+
+\bibitem{NW2026-102a}
+D.~Wright (NIGHTFALL),
+\emph{102a: Lower the tetrahedron packing density upper bound to $0.99999999875575905$},
+unrefereed certificate archive (17 December 2026),
+\url{https://github.com/d3lefts/d3lefts}.
+
+\bibitem{Tir2026-102a-v3}
+N.~Tiruviluamala,
+\emph{Exact rational/integer upper-bound certificate for $C_{102a}$ ($\le 1 - 1.02373505 \times 10^{-8}$)},
+unrefereed certificate archive (19 December 2026),
+\url{https://github.com/theslyprofessor/opt-certs-2026-12}.
+
+\bibitem{TJ2009}
+S.~Torquato and Y.~Jiao,
+\emph{Analytical constructions of a family of dense tetrahedron packings and the role of symmetry},
+arXiv:0912.4210 (2009; revised 2010).
+
+\bibitem{Xia2026}
+C.~Xiang,
+\emph{Certified upper bounds for congruent packings of regular octahedra and regular tetrahedra in $\R^3$},
+preprint (12 December 2026),
+\href{https://doi.org/10.5281/zenodo.25102290}{doi:10.5281/zenodo.25102290},
+\href{https://aixiv.online/abs/2612.03868}{aiXiv:2612.03868}.
+
+\end{thebibliography}
+
+\end{document}

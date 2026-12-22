@@ -1,0 +1,9 @@
+PASS (2,2,0): tree=100% (18233 leaves, 19615 splits, 103 infeas, 1485 empty) | 128-bit Arb sampled=120 (rt=42, e3=42, p=69, sub_boxes=20242, stride=182) | 51.6s
+PASS (2,1,1): tree=100% (21509 leaves, 24723 splits, 125 infeas, 3298 empty) | 128-bit Arb sampled=119 (rt=40, e3=39, p=80, sub_boxes=29074, stride=215) | 68.4s
+PASS (2,1,3): tree=100% (27323 leaves, 26319 splits, 0 infeas, 2284 empty) | 128-bit Arb sampled=120 (rt=1, e3=0, p=43, sub_boxes=95569, stride=273) | 120.8s
+PASS (2,0,3): tree=100% (33655 leaves, 34470 splits, 0 infeas, 3736 empty) | 128-bit Arb sampled=120 (rt=0, e3=0, p=81, sub_boxes=126809, stride=336) | 164.3s
+PASS (2,2,1): tree=100% (73419 leaves, 74860 splits, 1 infeas, 1510 empty) | 128-bit Arb sampled=120 (rt=49, e3=49, p=101, sub_boxes=27643, stride=734) | 84.3s
+PASS (3,1,0): tree=100% (175237 leaves, 179731 splits, 4734 infeas, 409 empty) | 128-bit Arb sampled=120 (rt=65, e3=65, p=37, sub_boxes=28085, stride=1752) | 120.1s
+PASS (3,1,1): tree=100% (1375266 leaves, 1453981 splits, 35516 infeas, 45440 empty) | 128-bit Arb sampled=120 (rt=59, e3=59, p=31, sub_boxes=31666, stride=13752) | 762.4s
+
+SYSTEMATIC 128-BIT ARB AUDIT PASS (7/7 large cases, 1371.8s): {'leaves': 1724642, 'splits': 1813699, 'infeas': 40479, 'empty': 58162, 'arb_checked': 839, 'arb_rt': 256, 'arb_e3': 254, 'arb_p': 442, 'sub_boxes': 359088}

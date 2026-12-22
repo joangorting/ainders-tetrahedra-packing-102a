@@ -1,0 +1,2 @@
+PASS 122/122 small cases (<=1000 leaves) at 80-bit Arb in 2934.4s: {'leaves': 2354, 'rt_leaves': 117, 'p_leaves': 623, 'infeas': 52, 'empty': 95, 'splits': 1819, 'sub_boxes': 1214188}
+PASS 122/122 small cases (<=1000 leaves) at 128-bit Arb in 2794.9s: {'leaves': 2354, 'rt_leaves': 117, 'p_leaves': 623, 'infeas': 52, 'empty': 95, 'splits': 1819, 'sub_boxes': 1214188}

@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this manuscript, verifiers, or certificate archive, please cite it as below."
+type: software
+title: "An Upper Bound of 1 - 3 x 10^-5 for the Packing Density of Congruent Regular Tetrahedra in R^3"
+version: "1.0.0"
+date-released: "2026-12-22"
+authors:
+  - family-names: "Houlberg"
+    given-names: "Anders"
+    email: "anders@ainders.dk"
+    affiliation: "Ainders Math Lab, Copenhagen, Denmark"
+    orcid: "https://orcid.org/0009-0001-5943-3957"
+repository-code: "https://github.com/joangorting/ainders-tetrahedra-packing-102a"
+license: "MIT"
+keywords:
+  - "regular tetrahedron packing"
+  - "congruent packing density"
+  - "Hilbert's 18th problem"
+  - "Tao 102a"
+  - "edge-integral method"
+  - "ray-transition transportation dual"
+  - "interval arithmetic"
+  - "computer-assisted proof"
+abstract: >-
+  Certified upper bound phi_cong(T) <= 99997/100000 = 1 - 3 x 10^-5
+  (empty-space lower bound >= 3.0025953993 x 10^-5) for congruent packings of
+  regular tetrahedra in R^3 under arbitrary translations and rotations, with
+  zero-float exact rational global verification, dual-compiler standalone
+  zero-libm-trig zero-FMA C++17 FE_UPWARD certification across all 132/132 root
+  cases (1,740,929 leaves), Python/Arb cross-validation, and 29 adversarial
+  negative controls.
